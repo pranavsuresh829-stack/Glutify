@@ -1,23 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { addSafeSpot, getSafeSpots } from "../lib/storage";
 import { SafeSpot } from "../lib/types";
 import { MiniMascot } from "./Mascot";
 
 export default function SpotsTab() {
-  const [spots, setSpots] = useState<SafeSpot[]>([]);
+  const [spots, setSpots] = useState<SafeSpot[]>(getSafeSpots);
   const [name, setName] = useState("");
   const [city, setCity] = useState("");
   const [note, setNote] = useState("");
   const [status, setStatus] = useState("");
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    setSpots(getSafeSpots());
-    setLoaded(true);
-  }, []);
-
   function handleAdd() {
     if (!name.trim() || !city.trim()) {
       setStatus("Add at least a name and city.");
@@ -69,7 +62,7 @@ export default function SpotsTab() {
       </div>
 
       <div className="mt-4 flex flex-col gap-2.5">
-        {loaded && spots.length === 0 && (
+        {spots.length === 0 && (
           <div className="py-5 text-center text-[13px] text-glutify-ink-dim">
             <div className="flex justify-center">
               <MiniMascot size={60} mood="idle" />

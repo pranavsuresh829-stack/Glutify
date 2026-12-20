@@ -92,20 +92,9 @@ export function HeroMascot({ className }: { className?: string }) {
 /** The result mascot: reacts to the verdict and pops in on every new scan. */
 export function ResultMascot({ state }: { state: Verdict }) {
   const s = STATES[state];
-  const [popKey, setPopKey] = useState(0);
-  const prevState = useRef(state);
-
-  useEffect(() => {
-    if (prevState.current !== state) {
-      prevState.current = state;
-    }
-    setPopKey((k) => k + 1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
-
   return (
     <svg
-      key={popKey}
+      key={state}
       width={60}
       height={60}
       viewBox="0 0 180 180"
