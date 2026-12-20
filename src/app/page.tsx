@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import ConsentModal from "../components/ConsentModal";
 import FeedbackModal from "../components/FeedbackModal";
@@ -26,19 +26,22 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "history", label: "History" },
 ];
 
+function subscribeToStorage(onChange: () => void) {
+  window.addEventListener("storage", onChange);
+  return () => window.removeEventListener("storage", onChange);
+}
+
 export default function GlutifyPage() {
   const [activeTab, setActiveTab] = useState<TabId>("barcode");
   const [result, setResult] = useState<CheckResult | null>(null);
   const [currentScanId, setCurrentScanId] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
-  const [showConsent, setShowConsent] = useState(false);
+  const [sessionAcknowledged, setSessionAcknowledged] = useState(false);
+  const storedAcknowledgement = useSyncExternalStore(subscribeToStorage, hasAckedConsent, () => false);
+  const showConsent = !sessionAcknowledged && !storedAcknowledgement;
   const [showFeedback, setShowFeedback] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
   const scannerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    setShowConsent(!hasAckedConsent());
-  }, []);
 
   useEffect(() => {
     if (result) resultRef.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
@@ -73,7 +76,7 @@ export default function GlutifyPage() {
         <ConsentModal
           onAck={() => {
             ackConsent();
-            setShowConsent(false);
+            setSessionAcknowledged(true);
           }}
         />
       )}

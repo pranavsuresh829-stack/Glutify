@@ -22,4 +22,4 @@ A possible secondary barcode data source is [USDA FoodData Central](https://fdc.
 
 ## Before wider release
 
-Run the tests, test physical iOS and Android camera and label flows, validate against real bilingual Canadian packaging, and obtain expert review of the screening approach. Upgrade the unsupported Next.js major version in a separate tested change.
+Run the tests, test physical iOS and Android camera and label flows, validate against real bilingual Canadian packaging, and obtain expert review of the screening approach. See [release QA notes](docs/release-qa.md) and the tracked [device/OCR release gate](https://github.com/pranavsuresh829-stack/Glutify/issues/4).

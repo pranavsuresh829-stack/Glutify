@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { clearHistory, getHistory, setHistorySaved, timeAgo, VERDICT_LABEL } from "../lib/storage";
 import { ScanHistoryEntry } from "../lib/types";
 import { MiniMascot } from "./Mascot";
@@ -13,15 +13,8 @@ const DOT_COLOR: Record<ScanHistoryEntry["verdict"], string> = {
 };
 
 export default function HistoryTab() {
-  const [history, setHistory] = useState<ScanHistoryEntry[]>([]);
+  const [history, setHistory] = useState<ScanHistoryEntry[]>(getHistory);
   const [filter, setFilter] = useState<"all" | "saved">("all");
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    setHistory(getHistory());
-    setLoaded(true);
-  }, []);
-
   function toggleSaved(id: string, currentlySaved: boolean) {
     setHistory(setHistorySaved(id, !currentlySaved));
   }
@@ -68,7 +61,7 @@ export default function HistoryTab() {
 
       <p className="mb-3 text-xs text-glutify-ink-dim">Past checks are not current product verification. Check the physical label every time.</p>
       <div className="flex flex-col gap-2.5">
-        {loaded && visible.length === 0 && (
+        {visible.length === 0 && (
           <div className="py-6 text-center text-[13px] leading-relaxed text-glutify-ink-dim">
             <div className="flex justify-center">
               <MiniMascot size={64} mood="idle" />
