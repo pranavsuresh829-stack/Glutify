@@ -2,21 +2,21 @@ import { CHECK, DEFINITE, TRACE_PHRASES } from "../lib/glutenCheck";
 
 const GROUPS = [
   {
-    title: "Always contains gluten",
+    title: "Gluten-source terms",
     dot: "bg-glutify-danger",
-    desc: "If you see any of these on a label, it has gluten. No exceptions.",
+    desc: "These terms can identify gluten sources. Check the full label, context and any gluten-free claim; this list is not exhaustive.",
     items: DEFINITE,
   },
   {
     title: "Check closer, could go either way",
     dot: "bg-glutify-warn",
-    desc: "These are ambiguous. Sometimes gluten-free, sometimes not, or a common hiding spot. Worth a second look or a call to the brand.",
+    desc: "These are ambiguous. Check the complete ingredient list and the manufacturer if unclear. This list includes oats and ingredients that may require more context.",
     items: CHECK,
   },
   {
     title: "Cross-contamination warnings",
     dot: "bg-glutify-ink-dim",
-    desc: "Not an ingredient, but a warning phrase. Matters more if you're highly sensitive or celiac.",
+    desc: "These are precautionary statements, not proof of an ingredient. Cross-contact can occur even without a warning.",
     items: TRACE_PHRASES,
   },
 ];
@@ -27,6 +27,7 @@ export default function GuideTab() {
       <h2 className="mb-3.5 text-xs font-bold uppercase tracking-wide text-glutify-ink-dim">
         Hidden Gluten Cheat Sheet
       </h2>
+      <p className="mb-4 text-xs leading-relaxed text-glutify-ink-dim">Based on Canadian label-reading guidance. <a href="https://celiac.ca/resources/food-labelling/" target="_blank" rel="noreferrer" className="underline">Read Celiac Canada’s guidance.</a></p>
       {GROUPS.map((g, i) => (
         <div key={g.title} className={i < GROUPS.length - 1 ? "mb-5" : ""}>
           <div className="font-display mb-1.5 flex items-center gap-2.5 text-[14.5px] font-bold tracking-tight">

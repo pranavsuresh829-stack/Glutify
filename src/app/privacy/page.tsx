@@ -14,14 +14,14 @@ export default function PrivacyPage() {
         </Link>
 
         <h1 className="font-display mt-4 text-[28px] font-extrabold tracking-tight">Privacy Policy</h1>
-        <p className="mt-1 text-[12.5px] text-glutify-ink-dim">Last updated: {new Date().toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</p>
+        <p className="mt-1 text-[12.5px] text-glutify-ink-dim">Last updated: December 20, 2026</p>
 
         <div className="mt-6 space-y-6 text-[13.5px] leading-relaxed text-glutify-ink">
           <section>
             <h2 className="font-display mb-2 text-base font-bold">The short version</h2>
             <p className="text-glutify-ink-dim">
               Glutify does not have user accounts, does not run ad tracking, and does not have a
-              server database. Your scan history and safe spots stay on your own device. The only
+              server database. Your scan history and food bookmarks stay on your own device. The only
               things that leave your device are: what you type into the feedback form, the barcode
               number when you look up a product, anonymous visit counts (details below), and a
               one-time download of the software that powers label reading. Your photos themselves are
@@ -32,7 +32,7 @@ export default function PrivacyPage() {
           <section>
             <h2 className="font-display mb-2 text-base font-bold">What&apos;s stored on your device</h2>
             <p className="text-glutify-ink-dim">
-              Your scan history, saved items, safe spots, and whether you&apos;ve acknowledged the
+              Your scan history, saved items, food bookmarks, and whether you&apos;ve acknowledged the
               disclaimer are all stored in your browser&apos;s local storage. This data never leaves
               your device and is not visible to us. Clearing your browser data or uninstalling the app
               deletes it permanently.

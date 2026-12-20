@@ -11,9 +11,7 @@ export default function ConsentModal({ onAck }: { onAck: () => void }) {
         </div>
         <h3 className="font-display mb-2.5 text-xl font-extrabold">Before you start</h3>
         <p className="mb-3 text-[13px] leading-relaxed text-glutify-ink-dim">
-          Glutify helps you spot gluten in ingredient lists, but it&apos;s an informational tool, not
-          medical advice. It can be wrong or incomplete, and it can&apos;t detect cross-contamination or
-          guarantee a product is safe.
+          Glutify screens ingredient text for potential gluten sources. A result with no matching terms is not proof that a product is gluten-free. Database records and photo recognition can be incomplete or wrong.
         </p>
         <p className="mb-3 text-[13px] font-semibold leading-relaxed text-glutify-ink">
           Always read the real label and, if you have celiac disease or an allergy, follow your

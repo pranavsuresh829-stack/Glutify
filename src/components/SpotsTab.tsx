@@ -33,10 +33,10 @@ export default function SpotsTab() {
   return (
     <div>
       <h2 className="mb-1.5 text-xs font-bold uppercase tracking-wide text-glutify-ink-dim">
-        Add a Safe Spot
+        Add a food spot
       </h2>
       <p className="mb-3.5 text-[12.5px] leading-relaxed text-glutify-ink-dim">
-        Your own list, saved on this device only. Not shared with anyone else using Glutify.
+        Your personal bookmarks, saved on this device only. Glutify does not verify restaurants or their food safety.
       </p>
       <div className="space-y-2">
         <input
@@ -54,7 +54,7 @@ export default function SpotsTab() {
         <textarea
           value={note}
           onChange={(e) => setNote(e.target.value)}
-          placeholder="Why it's safe: dedicated fryer, GF menu, celiac-aware staff, etc."
+          placeholder="Notes: menu details, questions to ask staff, etc."
           className="min-h-[60px] w-full resize-y rounded-2xl border-[1.5px] border-glutify-line bg-glutify-panel-2 px-3.5 py-3 text-[13.5px] text-glutify-ink placeholder:text-glutify-ink-dim/60 focus:outline-none focus:border-glutify-lime-deep"
         />
       </div>

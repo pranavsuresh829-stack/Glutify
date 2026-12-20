@@ -6,7 +6,8 @@ import { ScanHistoryEntry } from "../lib/types";
 import { MiniMascot } from "./Mascot";
 
 const DOT_COLOR: Record<ScanHistoryEntry["verdict"], string> = {
-  safe: "bg-glutify-safe",
+  clear: "bg-glutify-ink-dim",
+  unknown: "bg-glutify-ink-dim",
   warn: "bg-glutify-warn",
   bad: "bg-glutify-danger",
 };
@@ -65,6 +66,7 @@ export default function HistoryTab() {
         </button>
       </div>
 
+      <p className="mb-3 text-xs text-glutify-ink-dim">Past checks are not current product verification. Check the physical label every time.</p>
       <div className="flex flex-col gap-2.5">
         {loaded && visible.length === 0 && (
           <div className="py-6 text-center text-[13px] leading-relaxed text-glutify-ink-dim">
@@ -101,6 +103,7 @@ export default function HistoryTab() {
               </div>
             </div>
             <button
+              aria-label={h.saved ? "Remove saved item" : "Save item"}
               onClick={() => toggleSaved(h.id, h.saved)}
               className={`flex-shrink-0 p-0.5 text-xl leading-none ${h.saved ? "text-glutify-lime-deep" : "text-glutify-ink-dim"}`}
             >

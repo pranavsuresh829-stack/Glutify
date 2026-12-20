@@ -14,9 +14,9 @@ const body = Inter({
   variable: "--font-body",
 });
 
-const TITLE = "Glutify: Gluten's got nowhere to hide";
+const TITLE = "Glutify: Gluten label checks, made simpler";
 const DESCRIPTION =
-  "Scan a barcode, snap the label, or paste the ingredients. Glootie finds what's hiding in there.";
+  "Scan a barcode, snap the label, or paste the ingredients. Review potential gluten sources in the available ingredient text.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://glutify.vercel.app"),
@@ -45,7 +45,6 @@ export const viewport: Viewport = {
   themeColor: "#131309",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
 };
 
 export default function RootLayout({

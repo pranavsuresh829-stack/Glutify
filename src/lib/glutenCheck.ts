@@ -1,125 +1,159 @@
-import { AnalyzeResult, CheckResult, Flag } from "./types";
+import type { AnalyzeResult, CheckResult, Flag } from "./types";
 
+// English and French label terms. This is a screening tool, not certification.
+// References: https://celiac.ca/resources/food-labelling/
+// https://inspection.canada.ca/fr/etiquetage-aliment/etiquetage/consommateurs/allergenes
 export const DEFINITE = [
-  "wheat", "wheat flour", "wheat starch", "wheat bran", "wheat germ", "whole wheat",
-  "barley", "barley malt", "rye", "malt", "malt extract", "malt syrup", "malt flavoring",
-  "malt vinegar", "brewer's yeast", "brewers yeast", "spelt", "kamut", "farro", "farina",
-  "durum", "semolina", "triticale", "seitan", "graham flour", "bulgur", "couscous",
-  "einkorn", "emmer", "freekeh", "matzo", "matzo meal", "panko", "udon", "wheat protein",
+  "gluten", "wheat", "wheat flour", "wheat starch", "wheat bran", "wheat germ",
+  "whole wheat", "barley", "barley malt", "rye", "malt", "malt extract",
+  "malt syrup", "malt flavoring", "malt flavouring", "malt vinegar",
+  "spelt", "kamut", "farro", "farina", "durum", "semolina", "triticale",
+  "seitan", "graham flour", "bulgur", "couscous", "einkorn", "emmer",
+  "freekeh", "matzo", "matzo meal", "panko", "udon", "wheat protein",
   "hydrolyzed wheat protein", "vital wheat gluten",
+  "blé", "farine de blé", "amidon de blé", "son de blé", "germe de blé",
+  "orge", "seigle", "épeautre", "blé dur", "semoule de blé", "boulgour",
+  "engrain", "amidonnier", "protéine de blé", "protéines de blé",
 ];
 
 export const CHECK = [
-  "oats", "oat flour", "modified food starch", "natural flavoring", "natural flavor",
-  "caramel color", "dextrin", "maltodextrin", "soy sauce", "hydrolyzed vegetable protein",
-  "hydrolyzed plant protein", "yeast extract", "starch", "flavoring", "vegetable protein",
-  "modified starch", "stabilizer", "emulsifier",
+  "oat", "oats", "oat flour", "oat bran", "avoine", "farine d'avoine", "son d'avoine",
+  "brewer's yeast", "brewers yeast", "levure de bière",
+  "modified food starch", "natural flavoring", "natural flavouring", "natural flavor",
+  "natural flavour", "caramel color", "caramel colour", "dextrin", "maltodextrin",
+  "soy sauce", "hydrolyzed vegetable protein", "hydrolyzed plant protein", "yeast extract",
+  "starch", "flavoring", "flavouring", "vegetable protein", "modified starch",
+  "stabilizer", "emulsifier", "amidon", "amidon modifié", "arôme naturel",
+  "arômes naturels", "dextrine", "maltodextrine", "sauce soja", "extrait de levure",
 ];
 
 export const TRACE_PHRASES = [
-  "may contain wheat", "may contain gluten", "traces of gluten", "traces of wheat",
-  "trace of gluten", "trace of wheat", "processed in a facility",
-  "processed on shared equipment", "manufactured in a facility that also processes",
-  "shared equipment with wheat", "allergen warning",
+  "may contain", "may contain traces", "traces of", "trace of",
+  "processed in a facility", "processed on shared equipment",
+  "manufactured in a facility", "made in a facility", "shared equipment",
+  "peut contenir", "peuvent contenir", "traces de", "trace de",
+  "fabriqué dans", "fabriqué sur", "équipement partagé",
 ];
 
-function escapeRegex(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function normalize(value: string): string {
+  return value.toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "")
+    .replace(/[‘’]/g, "'").replace(/[‐‑‒–—]/g, "-").replace(/\r\n?/g, "\n")
+    .replace(/[^\S\n]+/g, " ");
 }
 
-/**
- * Strips "<keyword>-free" / "<keyword> free" claims (e.g. "gluten-free",
- * "wheat free") out of the text before matching, so an explicit
- * gluten-free label doesn't get flagged just because it contains the word
- * "gluten".
- */
-function stripFreeClaims(text: string, keywords: string[]): string {
-  let cleaned = text;
-  for (const k of keywords) {
-    cleaned = cleaned.replace(new RegExp(`\\b${escapeRegex(k)}[\\s-]?free\\b`, "gi"), " ");
+function escapeRegex(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function termPattern(term: string): string {
+  return "\\b" + escapeRegex(normalize(term)).replace(/ /g, "[\\s-]+") + "\\b";
+}
+
+function findMatches(text: string, terms: string[]): string[] {
+  return terms.filter(term => new RegExp(termPattern(term), "i").test(text));
+}
+
+function dedupe(terms: string[]): string[] {
+  const sorted = [...new Set(terms)].sort((a, b) => b.length - a.length);
+  return sorted.filter((term, index) => !sorted.slice(0, index).some(other =>
+    new RegExp(termPattern(term), "i").test(normalize(other))
+  ));
+}
+
+// Remove only explicit free-from claims, not unrelated words or "may contain"
+// clauses. A free-from claim never overrides a detected ingredient.
+function stripFreeClaims(text: string): string {
+  const keys = [...DEFINITE, ...CHECK].sort((a, b) => b.length - a.length);
+  for (const term of keys) {
+    const pattern = termPattern(term);
+    text = text.replace(new RegExp(pattern + "[\\s-]+free\\b", "gi"), " ");
+    text = text.replace(new RegExp("\\bsans[\\s-]+" + pattern, "gi"), " ");
   }
-  return cleaned;
+  return text.replace(/\bfree\s+from\s+gluten\b/gi, " ");
 }
 
-/** Word-boundary match so keywords don't fire inside unrelated longer words. */
-function findMatches(text: string, keywords: string[]): string[] {
-  return keywords.filter((k) => new RegExp(`\\b${escapeRegex(k)}\\b`, "i").test(text));
-}
-
-function dedupeOverlaps(arr: string[]): string[] {
-  const sorted = Array.from(new Set(arr)).sort((a, b) => b.length - a.length);
-  const kept: string[] = [];
-  sorted.forEach((term) => {
-    if (!kept.some((k) => k.includes(term))) kept.push(term);
-  });
-  return kept;
-}
+// Warn on precautionary clauses. Stop at a sentence/newline or a new explicit
+// ingredients/contains declaration; never treat the latter as a trace.
+const TRACE_START = new RegExp(
+  TRACE_PHRASES.map(termPattern).sort((a, b) => b.length - a.length).join("|"), "gi"
+);
+const CLAUSE_END = /[.!?;\n]|\b(?:ingredients?|ingrédients?|contains?|contient)\s*:/i;
 
 export function analyzeIngredients(rawText: string): AnalyzeResult {
-  const lowered = rawText.toLowerCase();
-  const text = stripFreeClaims(lowered, [...DEFINITE, ...CHECK]);
-
-  const found: AnalyzeResult = {
-    definite: findMatches(text, DEFINITE),
-    check: findMatches(text, CHECK),
-    trace: TRACE_PHRASES.filter((p) => text.includes(p)),
-  };
-
-  found.definite = dedupeOverlaps(found.definite);
-  found.check = dedupeOverlaps(found.check).filter(
-    (c) => !found.definite.some((d) => d.includes(c) || c.includes(d))
+  const normalized = normalize(rawText);
+  const trace: string[] = [];
+  let direct = "";
+  let cursor = 0;
+  for (const match of normalized.matchAll(TRACE_START)) {
+    const start = match.index ?? 0;
+    if (start < cursor) continue;
+    direct += normalized.slice(cursor, start) + " ";
+    const after = normalized.slice(start + match[0].length);
+    const endMatch = after.match(CLAUSE_END);
+    const end = endMatch?.index === undefined ? normalized.length : start + match[0].length + endMatch.index;
+    const clause = normalized.slice(start, end);
+    const terms = dedupe([...findMatches(clause, DEFINITE), ...findMatches(clause, CHECK)]);
+    // Generic facility wording is uncertain even when no specific grain is named.
+    if (terms.length) trace.push(...terms.map(term => "Precautionary: " + term));
+    else if (/facility|equipment|fabrique|equipement/.test(clause)) trace.push("Facility or equipment warning");
+    cursor = end;
+  }
+  direct += normalized.slice(cursor);
+  direct = stripFreeClaims(direct);
+  const definite = dedupe(findMatches(direct, DEFINITE));
+  const check = dedupe(findMatches(direct, CHECK)).filter(term =>
+    !definite.some(d => new RegExp(termPattern(term), "i").test(normalize(d)))
   );
-  return found;
+  return { definite, check, trace: [...new Set(trace)] };
 }
 
 export function buildResult(
   found: AnalyzeResult,
-  opts: { productName?: string; rawText?: string } = {}
+  opts: Omit<Partial<CheckResult>, "verdict" | "title" | "subtitle" | "flags"> & { incomplete?: boolean } = {}
 ): CheckResult {
+  const { incomplete, ...details } = opts;
   const flags: Flag[] = [
-    ...found.definite.map((label) => ({ label, tag: "definite" as const })),
-    ...found.check.map((label) => ({ label, tag: "check" as const })),
-    ...found.trace.map((label) => ({ label, tag: "trace" as const })),
+    ...found.definite.map(label => ({ label, tag: "definite" as const })),
+    ...found.check.map(label => ({ label, tag: "check" as const })),
+    ...found.trace.map(label => ({ label, tag: "trace" as const })),
   ];
-
-  let verdict: CheckResult["verdict"];
-  let title: string;
-  let subtitle: string;
-
-  if (found.definite.length > 0) {
-    verdict = "bad";
-    title = "Contains Gluten";
-    subtitle = `${found.definite.length} gluten ingredient(s) found.`;
-  } else if (flags.length > 0) {
-    verdict = "warn";
-    title = "Check This One Closer";
-    subtitle = "Ambiguous ingredients or cross-contamination warning found.";
-  } else {
-    verdict = "safe";
-    title = "Likely Gluten-Free";
-    subtitle = "No gluten-containing ingredients detected in this text.";
-  }
-
+  if (found.definite.length) return {
+    ...details, flags, verdict: "bad",
+    title: "Gluten source detected",
+    subtitle: "One or more gluten-source terms appear in the supplied information.",
+  };
+  if (flags.length) return {
+    ...details, flags, verdict: "warn",
+    title: "Check closer",
+    subtitle: "Possible gluten sources or precautionary warnings were found. Verify the full package label.",
+  };
+  if (incomplete || !details.rawText?.trim()) return {
+    ...details, flags, verdict: "unknown",
+    title: "Unable to determine",
+    subtitle: "There is not enough ingredient information to assess this item.",
+  };
   return {
-    verdict,
-    title,
-    subtitle,
-    flags,
-    productName: opts.productName,
-    rawText: opts.rawText,
+    ...details, flags, verdict: "clear",
+    title: "No gluten sources detected",
+    subtitle: "No matching terms in the supplied text. This is not a gluten-free or celiac-safe confirmation.",
   };
 }
 
-export function checkIngredientsText(rawText: string): CheckResult {
-  return buildResult(analyzeIngredients(rawText), {});
+// Require plausible ingredient text for a no-match result. Even when this
+// passes, Glutify cannot verify completeness, cross-contact, or the product.
+export function looksLikeIngredientText(text: string): boolean {
+  const normalized = normalize(text).trim();
+  if (!normalized) return false;
+  if (/^(?:ingredients?\s*:?\s*)?(?:n\/?a|none|unknown|not available|inconnu|aucun|non disponible|no ingredients|no data|not provided|missing|information unavailable)\W*$/i.test(normalized)) return false;
+  const ingredientText = stripFreeClaims(normalized).replace(/\bingredients?\b\s*:?/g, "").trim();
+  const words = ingredientText.match(/\p{L}{2,}/gu) || [];
+  return words.length >= 2 && /[,;\n]|\bingredients?\b\s*:/.test(normalized);
 }
 
-/**
- * Rough sanity check that OCR text actually looks like an ingredient list
- * rather than garbled noise (e.g. a misread barcode). Requires at least a
- * couple of real alphabetic words.
- */
-export function looksLikeIngredientText(text: string): boolean {
-  const words = text.split(/[^a-zA-Z']+/).filter((w) => w.length >= 3);
-  return words.length >= 2;
+export function checkIngredientsText(
+  rawText: string, source: CheckResult["source"] = "Your ingredient text"
+): CheckResult {
+  return buildResult(analyzeIngredients(rawText), {
+    rawText: rawText.trim(), source, incomplete: !looksLikeIngredientText(rawText),
+  });
 }

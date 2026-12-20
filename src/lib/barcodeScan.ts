@@ -1,4 +1,4 @@
-export const BARCODE_PATTERN = /^\d{8,14}$/;
+export const BARCODE_PATTERN = /^(?:\d{8}|\d{12}|\d{13}|\d{14})$/;
 
 const CHECKSUM_LENGTHS = new Set([8, 12, 13, 14]);
 
@@ -9,7 +9,7 @@ const CHECKSUM_LENGTHS = new Set([8, 12, 13, 14]);
  * before they're sent off as a lookup for the wrong product.
  */
 export function hasValidChecksum(code: string): boolean {
-  if (!/^\d+$/.test(code) || !CHECKSUM_LENGTHS.has(code.length)) return true;
+  if (!/^\d+$/.test(code) || !CHECKSUM_LENGTHS.has(code.length)) return false;
   const digits = code.split("").map(Number);
   const checkDigit = digits.pop()!;
   let sum = 0;
@@ -26,8 +26,6 @@ async function makeFileScanner(elementId: string) {
     Html5QrcodeSupportedFormats.EAN_13,
     Html5QrcodeSupportedFormats.EAN_8,
     Html5QrcodeSupportedFormats.UPC_A,
-    Html5QrcodeSupportedFormats.UPC_E,
-    Html5QrcodeSupportedFormats.CODE_128,
   ];
   return new Html5Qrcode(elementId, {
     formatsToSupport: formats,
