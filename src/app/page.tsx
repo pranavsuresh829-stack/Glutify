@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ConsentModal from "../components/ConsentModal";
 import FeedbackModal from "../components/FeedbackModal";
@@ -33,19 +33,31 @@ export default function GlutifyPage() {
   const [saved, setSaved] = useState(false);
   const [showConsent, setShowConsent] = useState(false);
   const [showFeedback, setShowFeedback] = useState(false);
+  const resultRef = useRef<HTMLDivElement>(null);
+  const scannerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setShowConsent(!hasAckedConsent());
   }, []);
 
+  useEffect(() => {
+    if (result) resultRef.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [result]);
+
+  function resetResult() {
+    setResult(null);
+    setCurrentScanId(null);
+    setSaved(false);
+  }
+
   function selectTab(id: TabId) {
     setActiveTab(id);
-    setResult(null);
+    resetResult();
   }
 
   function handleResult(r: CheckResult) {
     setResult(r);
-    setCurrentScanId(saveScan(r));
+    setCurrentScanId(r.verdict === "unknown" ? null : saveScan(r));
     setSaved(false);
   }
 
@@ -72,9 +84,9 @@ export default function GlutifyPage() {
           <div className="font-display text-[23px] font-extrabold tracking-tight">
             glut<span className="text-glutify-lime-deep">ify</span>
           </div>
-          <div className="rounded-full bg-glutify-ink px-[17px] py-2.5 text-[12.5px] font-bold text-glutify-lime">
+          <button onClick={() => { selectTab("barcode"); scannerRef.current?.scrollIntoView({ block: "start" }); }} className="rounded-full bg-glutify-ink px-[17px] py-2.5 text-[12.5px] font-bold text-glutify-lime">
             Scan now
-          </div>
+          </button>
         </nav>
 
         <div
@@ -87,11 +99,10 @@ export default function GlutifyPage() {
           <div className="relative flex items-center gap-2.5">
             <div className="min-w-0 flex-1">
               <h1 className="font-display text-[33px] font-extrabold leading-[0.96] tracking-tight sm:text-[38px]">
-                Gluten&apos;s got nowhere to hide.
+                Gluten label checks, made simpler.
               </h1>
               <p className="mt-3 text-sm font-medium leading-relaxed text-[#3a3a12]">
-                Scan a barcode, snap the label, or paste the ingredients. Glootie finds what&apos;s
-                hiding in there.
+                Scan a barcode, snap the label, or paste the ingredients. Review potential gluten sources in the available ingredient text.
               </p>
             </div>
             <div className="flex w-28 flex-shrink-0 justify-center sm:w-[142px]">
@@ -105,6 +116,7 @@ export default function GlutifyPage() {
             <button
               key={t.id}
               onClick={() => selectTab(t.id)}
+              aria-pressed={activeTab === t.id}
               className={`flex-shrink-0 whitespace-nowrap rounded-full border-[1.5px] px-[18px] py-3 text-[13.5px] font-bold transition ${
                 activeTab === t.id
                   ? "border-glutify-ink bg-glutify-ink text-glutify-lime"
@@ -116,24 +128,24 @@ export default function GlutifyPage() {
           ))}
         </div>
 
-        <div className="mx-4 mb-4 animate-fade-up rounded-[20px] border-[1.5px] border-glutify-line bg-glutify-panel p-[22px] [animation-delay:160ms]">
-          {activeTab === "barcode" && <BarcodeTab onResult={handleResult} />}
-          {activeTab === "photo" && <PhotoLabelTab onResult={handleResult} />}
-          {activeTab === "text" && <TextTab onResult={handleResult} />}
+        <div ref={scannerRef} className="mx-4 mb-4 animate-fade-up rounded-[20px] border-[1.5px] border-glutify-line bg-glutify-panel p-[22px] [animation-delay:160ms]">
+          {activeTab === "barcode" && <BarcodeTab onResult={handleResult} onReset={resetResult} />}
+          {activeTab === "photo" && <PhotoLabelTab onResult={handleResult} onReset={resetResult} />}
+          {activeTab === "text" && <TextTab onResult={handleResult} onReset={resetResult} />}
           {activeTab === "guide" && <GuideTab />}
           {activeTab === "spots" && <SpotsTab />}
           {activeTab === "history" && <HistoryTab />}
         </div>
 
-        <div
+        <button type="button"
           onClick={() => setShowFeedback(true)}
-          className="mt-5 cursor-pointer text-center text-[12.5px] font-bold text-glutify-ink-dim underline decoration-1 underline-offset-[3px] hover:text-glutify-ink"
+          className="mx-auto mt-5 block cursor-pointer text-center text-[12.5px] font-bold text-glutify-ink-dim underline decoration-1 underline-offset-[3px] hover:text-glutify-ink"
         >
           Found something wrong? Send feedback
-        </div>
+        </button>
 
         {result && (
-          <div className="mt-4">
+          <div ref={resultRef} className="mt-4 scroll-mt-4" role="region" aria-label="Ingredient check result" aria-live="polite">
             <ResultCard result={result} saved={saved} onToggleSaved={handleToggleSaved} />
           </div>
         )}

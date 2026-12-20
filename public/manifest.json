@@ -1,7 +1,7 @@
 {
-  "name": "Glutify: Gluten's got nowhere to hide",
+  "name": "Glutify: Gluten label checks, made simpler",
   "short_name": "Glutify",
-  "description": "Scan a barcode, snap the label, or paste the ingredients. Glootie finds what's hiding in there.",
+  "description": "Scan a barcode, snap the label, or paste the ingredients. Review potential gluten sources in ingredient text.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

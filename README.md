@@ -1,0 +1,25 @@
+# Glutify
+
+Glutify screens available ingredient text for potential gluten sources. It is an informational tool, not a food safety certification or a substitute for checking the actual package.
+
+## Development
+
+- Install dependencies: `npm ci`
+- Start development server: `npm run dev`
+- Run regression tests: `npm test`
+- Check types: `npx tsc --noEmit`
+- Lint and build: `npm run lint && npm run build`
+
+## Data and scope
+
+The barcode lookup uses [Open Food Facts](https://world.openfoodfacts.org/), a community-maintained database. Records may be incomplete or out of date. Ingredient text is screened in English and French. The app does not verify the absence of cross-contact or the accuracy of the database, and never certifies a food as gluten-free. The record update date is not a package-label verification date.
+
+Ingredient matching and precautionary-statement handling are informed by [Celiac Canada](https://celiac.ca/resources/food-labelling/) and [CFIA's French-language labelling guidance](https://inspection.canada.ca/fr/etiquetage-aliment/etiquetage/consommateurs/allergenes). The rules are not exhaustive and should be reviewed by a qualified expert.
+
+A possible secondary barcode data source is [USDA FoodData Central](https://fdc.nal.usda.gov/api-guide/) (public-domain CC0 data). It requires an API key for normal production usage and primarily covers US products. Only exact, validated GTIN matches should be considered, with source and recency shown. A server-side integration would require a change to the current static-export architecture. Do not expose the API key in the browser.
+
+[Celiac Canada's product finder](https://celiac.ca/gluten-free-product-finder/) is a potential partnership/source of certification information; obtain permission before automating reuse. Do not infer certification from a no-match ingredient screen.
+
+## Before wider release
+
+Run the tests, test physical iOS and Android camera and label flows, validate against real bilingual Canadian packaging, and obtain expert review of the screening approach. Upgrade the unsupported Next.js major version in a separate tested change.

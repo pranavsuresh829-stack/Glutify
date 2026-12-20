@@ -10,118 +10,146 @@ import type { IScannerControls } from "@zxing/browser";
 const CODE_PATTERN = BARCODE_PATTERN;
 
 export default function BarcodeTab({
-  onResult,
+  onResult, onReset,
 }: {
   onResult: (result: CheckResult) => void;
+  onReset: () => void;
 }) {
   const [manualCode, setManualCode] = useState("");
   const [status, setStatus] = useState("");
   const [scanning, setScanning] = useState(false);
-
+  const [busy, setBusy] = useState(false);
   const controlsRef = useRef<IScannerControls | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const requestRef = useRef<AbortController | null>(null);
+  const generation = useRef(0);
+  const cameraGeneration = useRef(0);
+  const cameraStarting = useRef(false);
 
-  useEffect(() => {
-    return () => {
-      controlsRef.current?.stop();
-      controlsRef.current = null;
-    };
+  useEffect(() => () => {
+    generation.current++;
+    cameraGeneration.current++;
+    requestRef.current?.abort();
+    controlsRef.current?.stop();
+    controlsRef.current = null;
   }, []);
 
+  function invalidate() {
+    generation.current++;
+    requestRef.current?.abort();
+    requestRef.current = null;
+    setBusy(false);
+    onReset();
+  }
+
   async function runLookup(code: string) {
+    invalidate();
+    const id = generation.current;
+    const controller = new AbortController();
+    requestRef.current = controller;
+    setBusy(true);
     setStatus(`Looking up ${code}…`);
-    const { result, statusMessage } = await lookupBarcode(code);
+    const { result, statusMessage } = await lookupBarcode(code, controller.signal);
+    if (id !== generation.current) return;
+    setBusy(false);
     setStatus(statusMessage);
+    requestRef.current = null;
     if (result) onResult(result);
   }
 
-  async function startScanner() {
-    if (scanning) return;
-
-    if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) {
-      setStatus(
-        'Live camera isn\'t available in this view. Use "Scan Barcode From Photo" below. It works everywhere.'
-      );
-      return;
-    }
-
-    setStatus("Starting camera…");
-
-    try {
-      const { BrowserMultiFormatReader } = await import("@zxing/browser");
-      const { BarcodeFormat, DecodeHintType } = await import("@zxing/library");
-      const hints = new Map();
-      hints.set(DecodeHintType.POSSIBLE_FORMATS, [
-        BarcodeFormat.EAN_13,
-        BarcodeFormat.EAN_8,
-        BarcodeFormat.UPC_A,
-        BarcodeFormat.UPC_E,
-        BarcodeFormat.CODE_128,
-      ]);
-      const reader = new BrowserMultiFormatReader(hints);
-      setStatus("Requesting camera…");
-
-      const controls = await reader.decodeFromConstraints(
-        { video: { facingMode: "environment" } },
-        videoRef.current ?? undefined,
-        (result) => {
-          if (!result) return;
-          const code = result.getText().trim();
-          if (!CODE_PATTERN.test(code) || !hasValidChecksum(code)) return;
-          setStatus("Barcode found. Looking up…");
-          stopScanner();
-          runLookup(code);
-        }
-      );
-      controlsRef.current = controls;
-      setScanning(true);
-      setStatus("Point the camera at the barcode, about 10–15cm away. Steady hands help.");
-    } catch (err) {
-      const name = err instanceof Error ? err.name : "";
-      if (name === "NotAllowedError" || name === "SecurityError") {
-        setStatus('Camera permission was blocked. Allow camera in your browser, or use "Scan Barcode From Photo" below.');
-      } else if (name === "NotFoundError" || name === "OverconstrainedError") {
-        setStatus('No usable camera found. Use "Scan Barcode From Photo" below, or type the number.');
-      } else {
-        setStatus(
-          `Live camera couldn't start here${err instanceof Error && err.message ? ` (${err.message})` : ""}. Use "Scan Barcode From Photo" below. It works everywhere.`
-        );
-      }
-      controlsRef.current = null;
-    }
-  }
-
   function stopScanner() {
+    cameraGeneration.current++;
     controlsRef.current?.stop();
     controlsRef.current = null;
     setScanning(false);
   }
 
+  async function startScanner() {
+    if (cameraStarting.current || scanning || busy) return;
+    invalidate();
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setStatus("Live camera is unavailable. Try a barcode photo or type its number.");
+      return;
+    }
+    const id = ++cameraGeneration.current;
+    cameraStarting.current = true;
+    setScanning(true);
+    setStatus("Requesting camera…");
+    try {
+      const { BrowserMultiFormatReader } = await import("@zxing/browser");
+      const { BarcodeFormat, DecodeHintType } = await import("@zxing/library");
+      if (id !== cameraGeneration.current) return;
+      const hints = new Map();
+      hints.set(DecodeHintType.POSSIBLE_FORMATS, [
+        BarcodeFormat.EAN_13, BarcodeFormat.EAN_8, BarcodeFormat.UPC_A,
+      ]);
+      const reader = new BrowserMultiFormatReader(hints);
+      const controls = await reader.decodeFromConstraints(
+        { video: { facingMode: "environment" } }, videoRef.current ?? undefined,
+        (result, _error, callbackControls) => {
+          if (id !== cameraGeneration.current) { callbackControls.stop(); return; }
+          if (!result) return;
+          const code = result.getText().trim();
+          if (!CODE_PATTERN.test(code) || !hasValidChecksum(code)) return;
+          cameraGeneration.current++;
+          callbackControls.stop();
+          controlsRef.current = null;
+          setScanning(false);
+          setManualCode(code);
+          void runLookup(code);
+        }
+      );
+      if (id !== cameraGeneration.current) { controls.stop(); return; }
+      controlsRef.current = controls;
+      setStatus("Point the camera at the barcode. Keep it steady and in focus.");
+    } catch (err) {
+      if (id !== cameraGeneration.current) return;
+      setScanning(false);
+      controlsRef.current = null;
+      const name = err instanceof Error ? err.name : "";
+      setStatus(name === "NotAllowedError" || name === "SecurityError"
+        ? "Camera permission was blocked. Try a barcode photo or type its number."
+        : "Live camera couldn't start. Try a barcode photo or type its number.");
+    } finally {
+      cameraStarting.current = false;
+    }
+  }
+
   async function handlePhotoUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    e.target.value = "";
     stopScanner();
+    invalidate();
+    const id = generation.current;
     setStatus("Reading barcode from photo…");
+    setBusy(true);
     try {
       const code = await decodeBarcodeFromFile(file, "fileScanRegion");
+      if (id !== generation.current) return;
       if (!code) {
-        setStatus("Couldn't find a barcode in that photo. Fill the frame with just the barcode, keep it in focus and level, then try again, or type the number below.");
+        setStatus("Couldn't read a supported product barcode. Try a sharper photo or type the number.");
         return;
       }
+      setManualCode(code);
       await runLookup(code);
+    } catch {
+      if (id === generation.current) setStatus("Couldn't read this image. Try again or type the barcode.");
     } finally {
-      if (fileInputRef.current) fileInputRef.current.value = "";
+      if (id === generation.current) setBusy(false);
     }
   }
 
   function handleManualLookup() {
+    stopScanner();
+    invalidate();
     const code = manualCode.replace(/\s/g, "");
-    if (!CODE_PATTERN.test(code)) {
-      setStatus("That doesn't look like a product barcode. It should be 8 to 14 digits.");
+    if (!CODE_PATTERN.test(code) || !hasValidChecksum(code)) {
+      setStatus("Invalid barcode. Check the number and check digit (8, 12, 13 or 14 digits).");
       return;
     }
-    runLookup(code);
+    void runLookup(code);
   }
 
   return (
@@ -139,6 +167,7 @@ export default function BarcodeTab({
       </div>
       <button
         onClick={startScanner}
+        disabled={busy}
         className={`mt-3 w-full rounded-full bg-glutify-ink py-4 text-[14.5px] font-extrabold tracking-tight text-glutify-lime transition active:scale-[0.98] ${scanning ? "hidden" : ""}`}
       >
         Start Camera
@@ -152,7 +181,7 @@ export default function BarcodeTab({
       >
         Stop Camera
       </button>
-      <div className="mt-2.5 min-h-[16px] text-[12.5px] font-semibold text-glutify-ink-dim">
+      <div role="status" className="mt-2.5 min-h-[16px] text-[12.5px] font-semibold text-glutify-ink-dim">
         {status}
       </div>
 
@@ -171,7 +200,8 @@ export default function BarcodeTab({
         accept="image/*"
         capture="environment"
         onChange={handlePhotoUpload}
-        className="hidden"
+        className="sr-only"
+        disabled={busy}
         id="barcode-photo-input"
       />
       <label
@@ -183,13 +213,14 @@ export default function BarcodeTab({
       </label>
       <div id="fileScanRegion" className="hidden" />
       <div className="mt-2 text-[11.5px] text-glutify-ink-dim">
-        Works everywhere, even when live camera is blocked. Get the barcode in focus, filling most of the frame.
+        If live camera is blocked, try an image instead. Get the barcode in focus, filling most of the frame.
       </div>
 
       <div className="mt-3.5 flex gap-2 border-t border-dashed border-glutify-line pt-3.5">
         <input
           value={manualCode}
-          onChange={(e) => setManualCode(e.target.value)}
+          onChange={(e) => { stopScanner(); invalidate(); setStatus(""); setManualCode(e.target.value); }}
+          aria-label="Barcode number"
           onKeyDown={(e) => e.key === "Enter" && handleManualLookup()}
           inputMode="numeric"
           placeholder="Or type the barcode number"
@@ -197,13 +228,14 @@ export default function BarcodeTab({
         />
         <button
           onClick={handleManualLookup}
+          disabled={busy}
           className="flex-shrink-0 rounded-full border-[1.5px] border-glutify-ink bg-glutify-ink px-5 py-3 text-[13px] font-extrabold text-glutify-lime"
         >
           Look up
         </button>
       </div>
       <div className="mt-2 text-[11.5px] text-glutify-ink-dim">
-        The number printed under the barcode, usually 12 or 13 digits.
+        Supported printed numbers: EAN-8, UPC-A, EAN-13 and GTIN-14. Short UPC-E codes may need an expanded UPC-A.
       </div>
     </div>
   );

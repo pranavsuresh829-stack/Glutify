@@ -2,7 +2,7 @@ import { CheckResult, SafeSpot, ScanHistoryEntry } from "./types";
 
 const HISTORY_KEY = "glutify_history";
 const SPOTS_KEY = "glutify:spots";
-const CONSENT_KEY = "glutify_consent";
+const CONSENT_KEY = "glutify_consent_v2";
 
 function read<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -16,7 +16,7 @@ function read<T>(key: string, fallback: T): T {
 
 function write<T>(key: string, value: T): void {
   if (typeof window === "undefined") return;
-  window.localStorage.setItem(key, JSON.stringify(value));
+  try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage may be unavailable */ }
 }
 
 function makeId(): string {
@@ -24,7 +24,9 @@ function makeId(): string {
 }
 
 export function getHistory(): ScanHistoryEntry[] {
-  return read<ScanHistoryEntry[]>(HISTORY_KEY, []);
+  const entries = read<ScanHistoryEntry[]>(HISTORY_KEY, []);
+  if (!Array.isArray(entries)) return [];
+  return entries.map(entry => entry.version === 2 ? entry : { ...entry, verdict: "unknown" });
 }
 
 export function saveScan(result: CheckResult): string {
@@ -36,6 +38,7 @@ export function saveScan(result: CheckResult): string {
     verdict: result.verdict,
     when: Date.now(),
     saved: false,
+    version: 2,
   };
   const history = [entry, ...getHistory()].slice(0, 200);
   write(HISTORY_KEY, history);
@@ -65,7 +68,8 @@ export function timeAgo(ts: number): string {
 }
 
 export const VERDICT_LABEL: Record<ScanHistoryEntry["verdict"], string> = {
-  safe: "Gluten-free",
+  clear: "No sources detected",
+  unknown: "Recheck required",
   warn: "Check closer",
   bad: "Contains gluten",
 };

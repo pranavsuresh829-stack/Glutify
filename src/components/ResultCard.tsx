@@ -5,7 +5,8 @@ import { ResultMascot } from "./Mascot";
 import VerdictScale from "./VerdictScale";
 
 const VERDICT_STYLES: Record<CheckResult["verdict"], { bg: string; text: string }> = {
-  safe: { bg: "bg-glutify-safe-bg", text: "text-glutify-safe" },
+  clear: { bg: "bg-glutify-panel-2", text: "text-glutify-ink" },
+  unknown: { bg: "bg-glutify-panel-2", text: "text-glutify-ink" },
   warn: { bg: "bg-glutify-warn-bg", text: "text-glutify-warn" },
   bad: { bg: "bg-glutify-danger-bg", text: "text-glutify-danger" },
 };
@@ -44,9 +45,21 @@ export default function ResultCard({
           <div className="font-display mb-2.5 text-base font-bold">{result.productName}</div>
         )}
 
+        {result.brand && <p className="mb-2 text-xs text-glutify-ink-dim">{result.brand}</p>}
+        {result.source && (
+          <div className="mb-3 space-y-1 text-xs text-glutify-ink-dim">
+            <p>Source: {result.source === "Open Food Facts" && result.barcode ? (
+              <a href={`https://world.openfoodfacts.org/product/${result.barcode}`} target="_blank" rel="noreferrer" className="underline">Open Food Facts (community data)</a>
+            ) : result.source}</p>
+            {result.barcode && <p>Barcode: {result.barcode}</p>}
+            {result.recordUpdatedAt && Number.isFinite(result.recordUpdatedAt) && (
+              <p>Database record updated: {new Date(result.recordUpdatedAt * 1000).toLocaleDateString()}</p>
+            )}
+          </div>
+        )}
         {result.flags.length === 0 ? (
-          <div className="flex items-center gap-2 py-1.5 text-sm font-semibold text-glutify-safe">
-            ✓ No flagged ingredients in the text we checked.
+          <div className="py-1.5 text-sm font-semibold text-glutify-ink-dim">
+            {result.verdict === "unknown" ? "Check the physical label or submit a clear photo of the full ingredients." : "No matching terms in the available text. This is not confirmation that the food is gluten-free."}
           </div>
         ) : (
           <ul className="list-none">
@@ -73,15 +86,25 @@ export default function ResultCard({
           </ul>
         )}
 
+        {result.rawText && (
+          <details className="mt-4 rounded-xl border border-glutify-line p-3 text-xs">
+            <summary className="cursor-pointer font-bold">Ingredient text checked</summary>
+            <p className="mt-2 whitespace-pre-wrap break-words text-glutify-ink-dim">{result.rawText}</p>
+          </details>
+        )}
+        <p className="mt-3 rounded-xl bg-glutify-panel-2 p-3 text-xs leading-relaxed text-glutify-ink">
+          Always check the actual package, including allergen and precautionary statements. Ingredients can change. Glutify cannot confirm cross-contact or certify a food is safe for celiac disease or allergies.
+        </p>
         <button
+          disabled={result.verdict === "unknown"}
           onClick={onToggleSaved}
-          className={`mt-3.5 w-full rounded-full border-[1.5px] py-2.5 text-[13px] font-bold transition-colors ${
+          className={`mt-3.5 w-full rounded-full border-[1.5px] py-2.5 text-[13px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
             saved
               ? "border-glutify-lime bg-glutify-lime text-glutify-ink"
               : "border-glutify-line bg-transparent text-glutify-ink hover:border-glutify-lime-deep"
           }`}
         >
-          {saved ? "★ Saved to my list" : "☆ Save to my list"}
+          {result.verdict === "unknown" ? "Insufficient data to save a result" : saved ? "★ Saved to my list" : "☆ Save to my list"}
         </button>
       </div>
     </div>
