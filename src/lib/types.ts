@@ -22,6 +22,7 @@ export interface CheckResult {
   barcode?: string;
   recordUpdatedAt?: number;
   brand?: string;
+  productImage?: string;
   sourceRecordId?: number;
   recordMarket?: string;
   sourceNote?: string;

@@ -23,8 +23,7 @@ export default function PrivacyPage() {
               Glutify does not have user accounts, does not run ad tracking, and does not have a
               server database of user profiles. Your scan history and food bookmarks stay on your own device. The only
               things that leave your device are: what you type into the feedback form, the barcode
-              number when you look up a product, anonymous visit counts (details below), and a
-              one-time download of the software that powers label reading. Your photos themselves are
+              number when you look up a product, anonymous visit counts (details below), and requests to download the software that powers label reading and publicly available product photos. Your photos themselves are
               never uploaded anywhere.
             </p>
           </section>
@@ -70,9 +69,7 @@ export default function PrivacyPage() {
             </p>
             <p className="mt-3 text-glutify-ink-dim">
               To read text off a label, the Photo tab uses an on-device reading engine
-              (Tesseract.js). The first time you use it, your browser downloads the reading software
-              itself from a public CDN (jsdelivr), which sees your IP address the same way any website
-              request does. Only that software is downloaded, never your photo or the text it reads.
+              (Tesseract.js). When you request label reading, your browser downloads its worker, OCR software and English/French model files from Glutify’s hosting. Only the software is downloaded; neither your photo nor its extracted text is uploaded.
             </p>
           </section>
 
@@ -96,9 +93,7 @@ export default function PrivacyPage() {
               trackers of any kind.
             </p>
             <p className="mt-3 text-glutify-ink-dim">
-              The one other thing that isn&apos;t analytics but is worth noting here: the CDN request
-              described above when you first use the Photo tab, which is standard for how that
-              software is distributed, not something we set up to track you.
+              Product photos, when available, are fetched directly from Open Food Facts’ image host. Its hosting provider may process ordinary request metadata; we do not send personal information or your photos to it.
             </p>
           </section>
 

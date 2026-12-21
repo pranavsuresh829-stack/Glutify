@@ -1,14 +1,16 @@
 "use client";
 
+import { useState } from "react";
+import { Package, Info, ScanLine } from "lucide-react";
 import { CheckResult } from "../lib/types";
 import { ResultMascot } from "./Mascot";
-import VerdictScale from "./VerdictScale";
+import { trustedOffImage } from "../lib/productImage";
 
 const VERDICT_STYLES: Record<CheckResult["verdict"], { bg: string; text: string }> = {
   clear: { bg: "bg-glutify-panel-2", text: "text-glutify-ink" },
   unknown: { bg: "bg-glutify-panel-2", text: "text-glutify-ink" },
-  warn: { bg: "bg-glutify-warn-bg", text: "text-glutify-warn" },
-  bad: { bg: "bg-glutify-danger-bg", text: "text-glutify-danger" },
+  warn: { bg: "bg-glutify-warn-bg", text: "text-[#855500]" },
+  bad: { bg: "bg-glutify-danger-bg", text: "text-[#9d2525]" },
 };
 
 export default function ResultCard({
@@ -23,6 +25,11 @@ export default function ResultCard({
   onCheckLabel?: () => void;
 }) {
   const style = VERDICT_STYLES[result.verdict];
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  const imageUrl = result.source === "Open Food Facts" && result.barcode ? trustedOffImage(result.productImage, result.barcode) : undefined;
+  const showImage = imageUrl && failedImage !== imageUrl;
+  const sourceUrl = result.source === "Open Food Facts" && result.barcode ?
+    `https://world.openfoodfacts.org/product/${result.barcode}` : undefined;
 
   return (
     <div className="mx-4 mb-4 animate-fade-up overflow-hidden rounded-3xl border-[1.5px] border-glutify-line">
@@ -40,14 +47,25 @@ export default function ResultCard({
         </div>
       </div>
 
-      <VerdictScale verdict={result.verdict} />
-
       <div className="bg-glutify-panel px-[21px] pb-5 pt-4">
-        {result.productName && (
-          <div className="font-display mb-2.5 text-base font-bold">{result.productName}</div>
+        {result.barcode && (
+          <div className="mb-4 rounded-2xl border border-glutify-line bg-glutify-panel-2 p-3.5">
+            <div className="flex items-center gap-3.5">
+              <div className="flex h-[90px] w-[76px] shrink-0 items-center justify-center overflow-hidden rounded-xl border border-glutify-line bg-white">
+                {showImage ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={imageUrl} alt="Community product photo" width={76} height={90} className="h-full w-full object-contain" referrerPolicy="no-referrer" onError={() => setFailedImage(imageUrl)} />
+                ) : <Package size={30} strokeWidth={1.5} className="text-glutify-ink-dim" aria-hidden="true" />}
+              </div>
+              <div className="min-w-0 flex-1">
+                {result.brand && <p className="text-xs font-semibold text-glutify-ink-dim break-words">{result.brand}</p>}
+                <h3 className="font-display mt-1 break-words text-lg font-extrabold leading-tight">{result.productName || "Product record"}</h3>
+                <p className="mt-2 flex items-center gap-1.5 break-all font-mono text-xs text-glutify-ink-dim"><ScanLine size={14} className="shrink-0" aria-hidden="true" /> {result.barcode}</p>
+              </div>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-glutify-ink-dim">{showImage ? <>Photo: <a className="underline" href={sourceUrl} target="_blank" rel="noreferrer">Open Food Facts contributors</a> (<a className="underline" href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer">CC BY-SA</a>). Compare with your actual package.</> : "No product photo available. Compare the name and barcode with your package."}</p>
+          </div>
         )}
-
-        {result.brand && <p className="mb-2 text-xs text-glutify-ink-dim">{result.brand}</p>}
         {result.source && (
           <div className="mb-3 space-y-1 text-xs text-glutify-ink-dim">
             <p>Source: {result.source === "Open Food Facts" && result.barcode ? (
@@ -55,7 +73,7 @@ export default function ResultCard({
             ) : result.source === "USDA FoodData Central" ? (
               <a href={result.sourceRecordId ? `https://fdc.nal.usda.gov/food-details/${result.sourceRecordId}/nutrients` : "https://fdc.nal.usda.gov/"} target="_blank" rel="noreferrer" className="underline">USDA FoodData Central</a>
             ) : result.source}</p>
-            {result.barcode && <p>Barcode: {result.barcode}</p>}
+
             {result.recordMarket && <p>Database market: {result.recordMarket}</p>}
             {result.sourceNote && <p className="rounded-lg bg-glutify-panel-2 p-2">{result.sourceNote}</p>}
             {result.recordUpdatedAt && Number.isFinite(result.recordUpdatedAt) && (
@@ -63,6 +81,7 @@ export default function ResultCard({
             )}
           </div>
         )}
+        <h3 className="mb-2 mt-4 text-xs font-extrabold uppercase tracking-wide text-glutify-ink-dim">Ingredient flags</h3>
         {result.flags.length === 0 ? (
           <div className="py-1.5 text-sm font-semibold text-glutify-ink-dim">
             {result.verdict === "unknown" ? "Check the physical label or submit a clear photo of the full ingredients." : "No matching terms in the available text. This is not confirmation that the food is gluten-free."}
@@ -73,8 +92,8 @@ export default function ResultCard({
               const dotColor = f.tag === "definite" ? "bg-glutify-danger" : "bg-glutify-warn";
               const tagStyle =
                 f.tag === "definite"
-                  ? "bg-glutify-danger-bg text-glutify-danger"
-                  : "bg-glutify-warn-bg text-glutify-warn";
+                  ? "bg-glutify-danger-bg text-[#9d2525]"
+                  : "bg-glutify-warn-bg text-[#855500]";
               const tagLabel = f.tag === "definite" ? "Contains" : f.tag === "check" ? "Check" : "Warning";
               return (
                 <li
@@ -98,8 +117,8 @@ export default function ResultCard({
             <p className="mt-2 whitespace-pre-wrap break-words text-glutify-ink-dim">{result.rawText}</p>
           </details>
         )}
-        <p className="mt-3 rounded-xl bg-glutify-panel-2 p-3 text-xs leading-relaxed text-glutify-ink">
-          Always check the actual package, including allergen and precautionary statements. Ingredients can change. Glutify cannot confirm cross-contact or certify a food is safe for celiac disease or allergies.
+        <p className="mt-3 flex items-start gap-2 rounded-xl bg-glutify-panel-2 p-3 text-xs leading-relaxed text-glutify-ink">
+          <Info size={16} className="mt-0.5 shrink-0 text-glutify-ink-dim" aria-hidden="true" /> <span>Always check the actual package, including allergen and precautionary statements. Ingredients can change. Glutify cannot confirm cross-contact or certify a food is safe for celiac disease or allergies.</span>
         </p>
         {onCheckLabel && result.barcode && (
           <button onClick={onCheckLabel} className="mt-3 w-full rounded-full bg-glutify-ink py-3 text-sm font-bold text-glutify-lime">

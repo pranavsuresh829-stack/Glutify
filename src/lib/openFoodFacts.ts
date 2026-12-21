@@ -1,4 +1,5 @@
 import type { CheckResult } from "./types";
+import { trustedOffImage } from "./productImage";
 import { analyzeIngredients, buildResult, looksLikeIngredientText } from "./glutenCheck";
 import { BARCODE_PATTERN, hasValidChecksum } from "./barcodeScan";
 
@@ -12,6 +13,8 @@ interface OffProduct {
   lang?: string;
   brands?: string;
   last_modified_t?: number;
+  image_front_small_url?: string;
+  image_front_url?: string;
 }
 interface OffResponse { status: number; product?: OffProduct }
 export interface LookupOutcome { result: CheckResult | null; statusMessage: string }
@@ -44,6 +47,7 @@ export function interpretProduct(product: OffProduct, code: string): CheckResult
     productName: product.product_name || code, rawText, source: "Open Food Facts",
     barcode: code, brand: product.brands,
     recordUpdatedAt: product.last_modified_t,
+    productImage: trustedOffImage(product.image_front_small_url, code) ?? trustedOffImage(product.image_front_url, code),
     incomplete: !completeEnough,
   });
 }
@@ -57,7 +61,7 @@ async function lookupOpenFoodFacts(code: string, signal?: AbortSignal): Promise<
   if (signal?.aborted) controller.abort();
   signal?.addEventListener("abort", cancel, { once: true });
   const timeout = setTimeout(cancel, 8000);
-  const fields = "product_name,ingredients_text,ingredients_text_en,ingredients_text_fr,allergens_tags,traces_tags,lang,brands,last_modified_t";
+  const fields = "product_name,ingredients_text,ingredients_text_en,ingredients_text_fr,allergens_tags,traces_tags,lang,brands,last_modified_t,image_front_small_url,image_front_url";
   try {
     const res = await fetch(
       `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=${fields}`,
