@@ -48,7 +48,7 @@ export function interpretProduct(product: OffProduct, code: string): CheckResult
   });
 }
 
-export async function lookupBarcode(code: string, signal?: AbortSignal): Promise<LookupOutcome> {
+async function lookupOpenFoodFacts(code: string, signal?: AbortSignal): Promise<LookupOutcome> {
   if (!BARCODE_PATTERN.test(code) || !hasValidChecksum(code)) {
     return { result: null, statusMessage: "Check the barcode number and its check digit." };
   }
@@ -82,6 +82,44 @@ export async function lookupBarcode(code: string, signal?: AbortSignal): Promise
       result: null,
       statusMessage: signal?.aborted ? "" : "The lookup failed or timed out. Try again or use the Photo or Text tab.",
     };
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener("abort", cancel);
+  }
+}
+
+
+// Fall back only when the primary record is unavailable or incomplete. Never
+// replace an existing warning with a more reassuring result from another source.
+export async function lookupBarcode(
+  code: string, signal?: AbortSignal, onFallback?: () => void
+): Promise<LookupOutcome> {
+  if (!BARCODE_PATTERN.test(code) || !hasValidChecksum(code)) {
+    return { result: null, statusMessage: "Check the barcode number and its check digit." };
+  }
+  const primary = await lookupOpenFoodFacts(code, signal);
+  if (signal?.aborted || (primary.result && primary.result.verdict !== "unknown")) return primary;
+  onFallback?.();
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  signal?.addEventListener("abort", cancel, { once: true });
+  const timeout = setTimeout(cancel, 8500);
+  try {
+    const response = await fetch(`/api/usda?barcode=${encodeURIComponent(code)}`, { signal: controller.signal });
+    if (!response.ok) return primary.result ? primary : {
+      result: null, statusMessage: "No complete product record available. Check the physical label with Photo or Text.",
+    };
+    const data = await response.json() as { status?: string; result?: CheckResult };
+    if (data.status === "found" && data.result?.source === "USDA FoodData Central" && data.result.barcode === code) {
+      return { result: data.result, statusMessage: "" };
+    }
+    if (data.status === "not-found" && !primary.result && primary.statusMessage.startsWith("Product not found")) {
+      return { result: null, statusMessage: "Product not found in either database. Check the physical label with Photo or Text." };
+    }
+    return primary;
+  } catch {
+    return primary;
   } finally {
     clearTimeout(timeout);
     signal?.removeEventListener("abort", cancel);

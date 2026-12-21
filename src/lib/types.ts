@@ -18,10 +18,13 @@ export interface CheckResult {
   flags: Flag[];
   productName?: string;
   rawText?: string;
-  source?: "Open Food Facts" | "Your ingredient text" | "Reviewed photo text";
+  source?: "Open Food Facts" | "USDA FoodData Central" | "Your ingredient text" | "Reviewed photo text";
   barcode?: string;
   recordUpdatedAt?: number;
   brand?: string;
+  sourceRecordId?: number;
+  recordMarket?: string;
+  sourceNote?: string;
 }
 
 export interface ScanHistoryEntry {

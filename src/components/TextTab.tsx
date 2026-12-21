@@ -23,6 +23,9 @@ export default function TextTab({
         Paste Ingredients
       </h2>
       <p className="mb-3 text-xs text-glutify-ink-dim">Paste the complete ingredient list and any Contains / May Contain statements (English or French).</p>
+      <button type="button" onClick={() => { setText("Example ingredients: rice flour, sugar, salt. May contain wheat."); onReset(); }} className="mb-2 text-xs font-bold underline underline-offset-2 text-glutify-ink-dim">
+        Try an example label
+      </button>
       <textarea
         value={text}
         onChange={(e) => { setText(e.target.value); onReset(); }}

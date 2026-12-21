@@ -10,10 +10,12 @@ import type { IScannerControls } from "@zxing/browser";
 const CODE_PATTERN = BARCODE_PATTERN;
 
 export default function BarcodeTab({
-  onResult, onReset,
+  onResult, onReset, onChoosePhoto, onChooseText,
 }: {
   onResult: (result: CheckResult) => void;
   onReset: () => void;
+  onChoosePhoto: () => void;
+  onChooseText: () => void;
 }) {
   const [manualCode, setManualCode] = useState("");
   const [status, setStatus] = useState("");
@@ -50,7 +52,9 @@ export default function BarcodeTab({
     requestRef.current = controller;
     setBusy(true);
     setStatus(`Looking up ${code}…`);
-    const { result, statusMessage } = await lookupBarcode(code, controller.signal);
+    const { result, statusMessage } = await lookupBarcode(code, controller.signal, () => {
+      if (id === generation.current) setStatus("Checking an additional product database…");
+    });
     if (id !== generation.current) return;
     setBusy(false);
     setStatus(statusMessage);
@@ -184,6 +188,15 @@ export default function BarcodeTab({
       <div role="status" className="mt-2.5 min-h-[16px] text-[12.5px] font-semibold text-glutify-ink-dim">
         {status}
       </div>
+      {!busy && !scanning && status && /not found|no complete|failed|timed out/i.test(status) && (
+        <div className="mt-2 rounded-2xl border border-glutify-line bg-glutify-panel-2 p-3">
+          <p className="text-xs font-semibold text-glutify-ink">You can still check the ingredients.</p>
+          <div className="mt-2 flex gap-2">
+            <button onClick={onChoosePhoto} className="flex-1 rounded-full bg-glutify-ink py-2.5 text-xs font-bold text-glutify-lime">Photo of label</button>
+            <button onClick={onChooseText} className="flex-1 rounded-full border border-glutify-line bg-glutify-panel py-2.5 text-xs font-bold">Paste ingredients</button>
+          </div>
+        </div>
+      )}
 
       <div className="my-5 flex items-center gap-3 text-[11px] font-bold uppercase tracking-wide text-glutify-ink-dim">
         <div className="h-px flex-1 bg-glutify-line" />

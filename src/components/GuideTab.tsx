@@ -28,6 +28,10 @@ export default function GuideTab() {
         Hidden Gluten Cheat Sheet
       </h2>
       <p className="mb-4 text-xs leading-relaxed text-glutify-ink-dim">Based on Canadian label-reading guidance. <a href="https://celiac.ca/resources/food-labelling/" target="_blank" rel="noreferrer" className="underline">Read Celiac Canada’s guidance.</a></p>
+      <a href="https://celiac.ca/gluten-free-product-finder/" target="_blank" rel="noreferrer" className="mb-5 block rounded-2xl border border-glutify-line bg-glutify-panel-2 p-3">
+        <p className="font-bold text-sm">Find certified products ↗</p>
+        <p className="mt-1 text-xs leading-relaxed text-glutify-ink-dim">Browse Celiac Canada&apos;s official product finder. Check current packaging and product details; the directory is not real-time.</p>
+      </a>
       {GROUPS.map((g, i) => (
         <div key={g.title} className={i < GROUPS.length - 1 ? "mb-5" : ""}>
           <div className="font-display mb-1.5 flex items-center gap-2.5 text-[14.5px] font-bold tracking-tight">

@@ -16,7 +16,7 @@ const body = Inter({
 
 const TITLE = "Glutify: Gluten label checks, made simpler";
 const DESCRIPTION =
-  "Scan a barcode, snap the label, or paste the ingredients. Review potential gluten sources in the available ingredient text.";
+  "Scan barcodes, photograph labels or paste ingredients to review potential gluten sources. Browse Canadian food recall notices.";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://glutify.vercel.app"),

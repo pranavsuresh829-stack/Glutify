@@ -51,8 +51,12 @@ export default function PrivacyPage() {
               >
                 Open Food Facts
               </a>
-              , a free, independent product database. No other information about you is sent with that
-              request. See Open Food Facts&apos; own privacy policy for how they handle that request.
+              , a free, independent product database. If a record is missing or incomplete and the service is configured, the barcode
+              is sent to a Glutify server endpoint that queries USDA FoodData Central. The endpoint does not send
+              your photo, ingredient text, scan history, or account information. The service and hosting providers
+              may process standard network and request metadata. See the data providers&apos; privacy policies.
+              The Canadian recall feed is fetched through a Glutify server endpoint, without sending your
+              barcode or personal scan history.
             </p>
           </section>
 

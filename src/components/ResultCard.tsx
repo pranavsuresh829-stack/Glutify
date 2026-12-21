@@ -15,10 +15,12 @@ export default function ResultCard({
   result,
   saved,
   onToggleSaved,
+  onCheckLabel,
 }: {
   result: CheckResult;
   saved: boolean;
   onToggleSaved: () => void;
+  onCheckLabel?: () => void;
 }) {
   const style = VERDICT_STYLES[result.verdict];
 
@@ -50,10 +52,14 @@ export default function ResultCard({
           <div className="mb-3 space-y-1 text-xs text-glutify-ink-dim">
             <p>Source: {result.source === "Open Food Facts" && result.barcode ? (
               <a href={`https://world.openfoodfacts.org/product/${result.barcode}`} target="_blank" rel="noreferrer" className="underline">Open Food Facts (community data)</a>
+            ) : result.source === "USDA FoodData Central" ? (
+              <a href={result.sourceRecordId ? `https://fdc.nal.usda.gov/food-details/${result.sourceRecordId}/nutrients` : "https://fdc.nal.usda.gov/"} target="_blank" rel="noreferrer" className="underline">USDA FoodData Central</a>
             ) : result.source}</p>
             {result.barcode && <p>Barcode: {result.barcode}</p>}
+            {result.recordMarket && <p>Database market: {result.recordMarket}</p>}
+            {result.sourceNote && <p className="rounded-lg bg-glutify-panel-2 p-2">{result.sourceNote}</p>}
             {result.recordUpdatedAt && Number.isFinite(result.recordUpdatedAt) && (
-              <p>Database record updated: {new Date(result.recordUpdatedAt * 1000).toLocaleDateString()}</p>
+              <p>{result.source === "USDA FoodData Central" ? "Database record published: " : "Database record updated: "}{new Date(result.recordUpdatedAt * 1000).toLocaleDateString()}</p>
             )}
           </div>
         )}
@@ -95,6 +101,11 @@ export default function ResultCard({
         <p className="mt-3 rounded-xl bg-glutify-panel-2 p-3 text-xs leading-relaxed text-glutify-ink">
           Always check the actual package, including allergen and precautionary statements. Ingredients can change. Glutify cannot confirm cross-contact or certify a food is safe for celiac disease or allergies.
         </p>
+        {onCheckLabel && result.barcode && (
+          <button onClick={onCheckLabel} className="mt-3 w-full rounded-full bg-glutify-ink py-3 text-sm font-bold text-glutify-lime">
+            Check the actual ingredient label
+          </button>
+        )}
         <button
           disabled={result.verdict === "unknown"}
           onClick={onToggleSaved}

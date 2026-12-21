@@ -10,17 +10,19 @@ import PhotoLabelTab from "../components/PhotoLabelTab";
 import TextTab from "../components/TextTab";
 import GuideTab from "../components/GuideTab";
 import SpotsTab from "../components/SpotsTab";
+import RecallsTab from "../components/RecallsTab";
 import HistoryTab from "../components/HistoryTab";
 import { HeroMascot } from "../components/Mascot";
 import { CheckResult } from "../lib/types";
 import { ackConsent, hasAckedConsent, saveScan, setHistorySaved } from "../lib/storage";
 
-type TabId = "barcode" | "photo" | "text" | "guide" | "spots" | "history";
+type TabId = "barcode" | "photo" | "text" | "guide" | "spots" | "history" | "recalls";
 
 const TABS: { id: TabId; label: string }[] = [
   { id: "barcode", label: "Barcode" },
   { id: "photo", label: "Photo" },
   { id: "text", label: "Text" },
+  { id: "recalls", label: "Recalls" },
   { id: "guide", label: "Guide" },
   { id: "spots", label: "Spots" },
   { id: "history", label: "History" },
@@ -93,19 +95,16 @@ export default function GlutifyPage() {
         </nav>
 
         <div
-          className="relative mx-4 mb-6 mt-1 animate-fade-up overflow-hidden rounded-[30px] px-7 pb-[34px] pt-[38px] [animation-delay:80ms]"
+          className="relative mx-4 mb-6 mt-1 animate-fade-up overflow-hidden rounded-[30px] px-6 py-7 [animation-delay:80ms]"
           style={{ background: "linear-gradient(150deg, #d9f24b 0%, #ecf9ad 90%)" }}
         >
-          <span className="absolute right-6 top-[26px] z-[1] rounded-full bg-glutify-ink px-3 py-[7px] text-[10.5px] font-extrabold uppercase tracking-wide text-glutify-lime">
-            Gluten check
-          </span>
           <div className="relative flex items-center gap-2.5">
             <div className="min-w-0 flex-1">
-              <h1 className="font-display text-[33px] font-extrabold leading-[0.96] tracking-tight sm:text-[38px]">
+              <h1 className="font-display text-[30px] font-extrabold leading-[1.02] tracking-tight sm:text-[38px]">
                 Gluten label checks, made simpler.
               </h1>
               <p className="mt-3 text-sm font-medium leading-relaxed text-[#3a3a12]">
-                Scan a barcode, snap the label, or paste the ingredients. Review potential gluten sources in the available ingredient text.
+                Check a barcode or ingredient label, and browse Canadian food recall notices. No account needed.
               </p>
             </div>
             <div className="flex w-28 flex-shrink-0 justify-center sm:w-[142px]">
@@ -114,28 +113,31 @@ export default function GlutifyPage() {
           </div>
         </div>
 
-        <div className="mb-4 flex animate-fade-up gap-2 overflow-x-auto px-4 [animation-delay:160ms] [scrollbar-width:none]">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              onClick={() => selectTab(t.id)}
-              aria-pressed={activeTab === t.id}
-              className={`flex-shrink-0 whitespace-nowrap rounded-full border-[1.5px] px-[18px] py-3 text-[13.5px] font-bold transition ${
-                activeTab === t.id
-                  ? "border-glutify-ink bg-glutify-ink text-glutify-lime"
-                  : "border-glutify-line bg-glutify-panel text-glutify-ink-dim hover:border-glutify-ink hover:text-glutify-ink"
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
-        </div>
+        <nav aria-label="Glutify tools" className="mx-4 mb-4 space-y-2 animate-fade-up [animation-delay:160ms]">
+          <div className="grid grid-cols-3 gap-2">
+            {TABS.slice(0, 3).map(t => (
+              <button key={t.id} onClick={() => selectTab(t.id)} aria-pressed={activeTab === t.id}
+                className={`min-w-0 rounded-2xl border-[1.5px] px-2 py-3 text-[13.5px] font-bold transition ${activeTab === t.id ? "border-glutify-ink bg-glutify-ink text-glutify-lime" : "border-glutify-line bg-glutify-panel text-glutify-ink-dim hover:border-glutify-ink"}`}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {TABS.slice(3).map(t => (
+              <button key={t.id} onClick={() => selectTab(t.id)} aria-pressed={activeTab === t.id}
+                className={`min-w-0 rounded-full border px-1 py-2.5 text-xs font-bold transition ${activeTab === t.id ? "border-glutify-ink bg-glutify-ink text-glutify-lime" : "border-glutify-line bg-glutify-panel text-glutify-ink-dim hover:border-glutify-ink"}`}>
+                {t.label}
+              </button>
+            ))}
+          </div>
+        </nav>
 
         <div ref={scannerRef} className="mx-4 mb-4 animate-fade-up rounded-[20px] border-[1.5px] border-glutify-line bg-glutify-panel p-[22px] [animation-delay:160ms]">
-          {activeTab === "barcode" && <BarcodeTab onResult={handleResult} onReset={resetResult} />}
+          {activeTab === "barcode" && <BarcodeTab onResult={handleResult} onReset={resetResult} onChoosePhoto={() => selectTab("photo")} onChooseText={() => selectTab("text")} />}
           {activeTab === "photo" && <PhotoLabelTab onResult={handleResult} onReset={resetResult} />}
           {activeTab === "text" && <TextTab onResult={handleResult} onReset={resetResult} />}
           {activeTab === "guide" && <GuideTab />}
+          {activeTab === "recalls" && <RecallsTab />}
           {activeTab === "spots" && <SpotsTab />}
           {activeTab === "history" && <HistoryTab />}
         </div>
@@ -149,7 +151,7 @@ export default function GlutifyPage() {
 
         {result && (
           <div ref={resultRef} className="mt-4 scroll-mt-4" role="region" aria-label="Ingredient check result" aria-live="polite">
-            <ResultCard result={result} saved={saved} onToggleSaved={handleToggleSaved} />
+            <ResultCard result={result} saved={saved} onToggleSaved={handleToggleSaved} onCheckLabel={() => { selectTab("photo"); scannerRef.current?.scrollIntoView({ block: "start" }); }} />
           </div>
         )}
 

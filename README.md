@@ -16,9 +16,11 @@ The barcode lookup uses [Open Food Facts](https://world.openfoodfacts.org/), a c
 
 Ingredient matching and precautionary-statement handling are informed by [Celiac Canada](https://celiac.ca/resources/food-labelling/) and [CFIA's French-language labelling guidance](https://inspection.canada.ca/fr/etiquetage-aliment/etiquetage/consommateurs/allergenes). The rules are not exhaustive and should be reviewed by a qualified expert.
 
-A possible secondary barcode data source is [USDA FoodData Central](https://fdc.nal.usda.gov/api-guide/) (public-domain CC0 data). It requires an API key for normal production usage and primarily covers US products. Only exact, validated GTIN matches should be considered, with source and recency shown. A server-side integration would require a change to the current static-export architecture. Do not expose the API key in the browser.
+The optional secondary lookup uses [USDA FoodData Central](https://fdc.nal.usda.gov/api-guide/) (public-domain CC0 data). Set `USDA_FDC_API_KEY` server-side only for testing; configure shared quota protection before enabling production. Exact validated GTIN matches only; Canadian market records preferred. USDA no-match ingredient assessments remain unknown. Without a key, the primary Open Food Facts flow still functions.
 
-[Celiac Canada's product finder](https://celiac.ca/gluten-free-product-finder/) is a potential partnership/source of certification information; obtain permission before automating reuse. Do not infer certification from a no-match ingredient screen.
+Canadian recalls are fetched from the [official gluten and wheat RSS feeds](https://recalls-rappels.canada.ca/en/rss-feeds), attributed and linked to the official notices. The app also links to [Celiac Canada's product finder](https://celiac.ca/gluten-free-product-finder/); obtain permission before automating reuse.
+
+See [V1.3 data and competitor notes](docs/v1.3-data-and-competition.md).
 
 ## Before wider release
 
