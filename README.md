@@ -16,7 +16,7 @@ The barcode lookup uses [Open Food Facts](https://world.openfoodfacts.org/), a c
 
 Ingredient matching and precautionary-statement handling are informed by [Celiac Canada](https://celiac.ca/resources/food-labelling/) and [CFIA's French-language labelling guidance](https://inspection.canada.ca/fr/etiquetage-aliment/etiquetage/consommateurs/allergenes). The rules are not exhaustive and should be reviewed by a qualified expert.
 
-The optional secondary lookup uses [USDA FoodData Central](https://fdc.nal.usda.gov/api-guide/) (public-domain CC0 data). Set `USDA_FDC_API_KEY` server-side only for testing; configure shared quota protection before enabling production. Exact validated GTIN matches only; Canadian market records preferred. USDA no-match ingredient assessments remain unknown. Without a key, the primary Open Food Facts flow still functions.
+The optional secondary lookup uses [USDA FoodData Central](https://fdc.nal.usda.gov/api-guide/) (public-domain CC0 data). Set `USDA_FDC_API_KEY` server-side only. Preview uses a bounded process-local safeguard by default; production requires `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` for atomic shared quota reservation. See [quota setup and mobile release notes](docs/v1.4-preview.md). Exact validated GTIN matches only; Canadian market records preferred. USDA no-match ingredient assessments remain unknown. Without a key, the primary Open Food Facts flow still functions.
 
 Canadian recalls are fetched from the [official gluten and wheat RSS feeds](https://recalls-rappels.canada.ca/en/rss-feeds), attributed and linked to the official notices. The app also links to [Celiac Canada's product finder](https://celiac.ca/gluten-free-product-finder/); obtain permission before automating reuse.
 

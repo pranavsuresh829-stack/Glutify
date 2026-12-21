@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const WEB3FORMS_ACCESS_KEY = "3dec7ef1-6a40-4f79-9066-f405ab304cc9";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -12,6 +12,12 @@ export default function FeedbackModal({ onClose }: { onClose: () => void }) {
   const [honeypot, setHoneypot] = useState(false);
   const [status, setStatus] = useState("");
   const [sending, setSending] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    return () => dialog?.close();
+  }, []);
 
   async function send() {
     const msg = message.trim();
@@ -55,29 +61,29 @@ export default function FeedbackModal({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-glutify-ink/50">
-      <div className="w-full max-w-[560px] animate-fade-up rounded-t-[26px] bg-glutify-panel px-[22px] pb-7 pt-6">
-        <h3 className="font-display text-lg font-extrabold">Send feedback</h3>
+    <dialog ref={dialogRef} aria-labelledby="feedback-title" onCancel={event => { event.preventDefault(); onClose(); }} className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-[500px] overflow-auto rounded-3xl bg-glutify-panel text-glutify-ink backdrop:bg-glutify-ink/50">
+      <div className="w-full px-[22px] pb-7 pt-6">
+        <h3 id="feedback-title" className="font-display text-lg font-extrabold">Send feedback</h3>
         <p className="mb-3.5 mt-1 text-[12.5px] text-glutify-ink-dim">
           Wrong ingredient flag, a bug, a feature idea, whatever it is.
         </p>
         <textarea
           value={message}
           onChange={(e) => setMessage(e.target.value)}
-          placeholder="What's up?"
+          aria-label="Feedback message" placeholder="What's up?"
           className="mb-2.5 min-h-[90px] w-full resize-y rounded-2xl border-[1.5px] border-glutify-line bg-glutify-panel-2 p-3.5 text-[13.5px] text-glutify-ink placeholder:text-glutify-ink-dim/60 focus:outline-none focus:border-glutify-lime-deep"
         />
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
-          placeholder="Your name (optional)"
+          aria-label="Your name (optional)" placeholder="Your name (optional)"
           className="mb-2.5 w-full rounded-2xl border-[1.5px] border-glutify-line bg-glutify-panel-2 px-3.5 py-3 text-[13.5px] text-glutify-ink placeholder:text-glutify-ink-dim/60 focus:outline-none focus:border-glutify-lime-deep"
         />
         <input
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="Your email (optional, if you want a reply)"
+          aria-label="Your email (optional)" placeholder="Your email (optional, if you want a reply)"
           className="mb-2.5 w-full rounded-2xl border-[1.5px] border-glutify-line bg-glutify-panel-2 px-3.5 py-3 text-[13.5px] text-glutify-ink placeholder:text-glutify-ink-dim/60 focus:outline-none focus:border-glutify-lime-deep"
         />
         <label className="absolute left-[-9999px]" aria-hidden="true">
@@ -105,8 +111,8 @@ export default function FeedbackModal({ onClose }: { onClose: () => void }) {
             Send
           </button>
         </div>
-        {status && <div className="mt-2.5 text-[12.5px] font-semibold text-glutify-ink-dim">{status}</div>}
+        {status && <div role="status" className="mt-2.5 text-[12.5px] font-semibold text-glutify-ink-dim">{status}</div>}
       </div>
-    </div>
+    </dialog>
   );
 }

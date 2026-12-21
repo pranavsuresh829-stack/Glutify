@@ -134,7 +134,7 @@ export function buildResult(
   };
   return {
     ...details, flags, verdict: "clear",
-    title: "No gluten sources detected",
+    title: "No matching terms",
     subtitle: "No matching terms in the supplied text. This is not a gluten-free or celiac-safe confirmation.",
   };
 }

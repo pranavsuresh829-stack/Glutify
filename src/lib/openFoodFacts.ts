@@ -104,9 +104,10 @@ export async function lookupBarcode(
   const cancel = () => controller.abort();
   if (signal?.aborted) controller.abort();
   signal?.addEventListener("abort", cancel, { once: true });
-  const timeout = setTimeout(cancel, 8500);
+  const timeout = setTimeout(cancel, 10500);
   try {
     const response = await fetch(`/api/usda?barcode=${encodeURIComponent(code)}`, { signal: controller.signal });
+    if (response.status === 429) return { result: primary.result, statusMessage: "Additional database is busy. Try later or check the physical label with Photo or Text." };
     if (!response.ok) return primary.result ? primary : {
       result: null, statusMessage: "No complete product record available. Check the physical label with Photo or Text.",
     };

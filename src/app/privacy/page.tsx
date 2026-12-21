@@ -14,14 +14,14 @@ export default function PrivacyPage() {
         </Link>
 
         <h1 className="font-display mt-4 text-[28px] font-extrabold tracking-tight">Privacy Policy</h1>
-        <p className="mt-1 text-[12.5px] text-glutify-ink-dim">Last updated: December 20, 2026</p>
+        <p className="mt-1 text-[12.5px] text-glutify-ink-dim">Last updated: December 21, 2026</p>
 
         <div className="mt-6 space-y-6 text-[13.5px] leading-relaxed text-glutify-ink">
           <section>
             <h2 className="font-display mb-2 text-base font-bold">The short version</h2>
             <p className="text-glutify-ink-dim">
               Glutify does not have user accounts, does not run ad tracking, and does not have a
-              server database. Your scan history and food bookmarks stay on your own device. The only
+              server database of user profiles. Your scan history and food bookmarks stay on your own device. The only
               things that leave your device are: what you type into the feedback form, the barcode
               number when you look up a product, anonymous visit counts (details below), and a
               one-time download of the software that powers label reading. Your photos themselves are
@@ -55,6 +55,7 @@ export default function PrivacyPage() {
               is sent to a Glutify server endpoint that queries USDA FoodData Central. The endpoint does not send
               your photo, ingredient text, scan history, or account information. The service and hosting providers
               may process standard network and request metadata. See the data providers&apos; privacy policies.
+              To conserve the USDA request allowance, the server may cache public barcode results. When shared quota protection is configured, a Redis service stores only anonymous aggregate request counters, not barcode numbers, IP addresses or scan history.
               The Canadian recall feed is fetched through a Glutify server endpoint, without sending your
               barcode or personal scan history.
             </p>

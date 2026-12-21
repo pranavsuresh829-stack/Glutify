@@ -1,7 +1,7 @@
 "use client";
 
 import { ChangeEvent, useEffect, useRef, useState } from "react";
-import { Upload } from "lucide-react";
+import { Camera, Upload, ScanBarcode, LoaderCircle } from "lucide-react";
 import { lookupBarcode } from "../lib/openFoodFacts";
 import { BARCODE_PATTERN, decodeBarcodeFromFile, hasValidChecksum } from "../lib/barcodeScan";
 import { CheckResult } from "../lib/types";
@@ -146,6 +146,7 @@ export default function BarcodeTab({
   }
 
   function handleManualLookup() {
+    if (busy) return;
     stopScanner();
     invalidate();
     const code = manualCode.replace(/\s/g, "");
@@ -158,10 +159,14 @@ export default function BarcodeTab({
 
   return (
     <div>
-      <h2 className="mb-3.5 text-xs font-bold uppercase tracking-wide text-glutify-ink-dim">
-        Live Camera Scan
-      </h2>
-      <div className="overflow-hidden rounded-2xl border-[1.5px] border-glutify-line bg-glutify-panel-2">
+      <div className="mb-4 flex items-start gap-3">
+        <div className="flex-1">
+          <h2 className="font-display text-[23px] font-extrabold tracking-tight">Scan a product</h2>
+          <p className="mt-1 text-[13px] leading-snug text-glutify-ink-dim">Find the barcode on the package.</p>
+        </div>
+        <ScanBarcode size={27} className="mt-1 text-glutify-ink-dim" aria-hidden="true" />
+      </div>
+      <div className={`overflow-hidden rounded-2xl border border-glutify-line bg-glutify-panel-2 ${scanning ? "" : "hidden"}`}>
         <video
           ref={videoRef}
           muted
@@ -172,9 +177,9 @@ export default function BarcodeTab({
       <button
         onClick={startScanner}
         disabled={busy}
-        className={`mt-3 w-full rounded-full bg-glutify-ink py-4 text-[14.5px] font-extrabold tracking-tight text-glutify-lime transition active:scale-[0.98] ${scanning ? "hidden" : ""}`}
+        className={`flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl bg-glutify-ink px-4 py-3 text-[15px] font-extrabold text-glutify-lime transition active:scale-[0.98] disabled:opacity-60 ${scanning ? "hidden" : ""}`}
       >
-        Start Camera
+        {busy ? <LoaderCircle size={20} className="motion-safe:animate-spin" aria-hidden="true" /> : <Camera size={20} aria-hidden="true" />} Start Camera
       </button>
       <button
         onClick={() => {
@@ -185,10 +190,10 @@ export default function BarcodeTab({
       >
         Stop Camera
       </button>
-      <div role="status" className="mt-2.5 min-h-[16px] text-[12.5px] font-semibold text-glutify-ink-dim">
+      <div role="status" className={`text-[13px] font-semibold leading-relaxed text-glutify-ink-dim ${status ? "mt-3 rounded-xl bg-glutify-panel-2 p-2.5" : ""}`}>
         {status}
       </div>
-      {!busy && !scanning && status && /not found|no complete|failed|timed out/i.test(status) && (
+      {!busy && !scanning && status && /not found|no complete|failed|timed out|busy/i.test(status) && (
         <div className="mt-2 rounded-2xl border border-glutify-line bg-glutify-panel-2 p-3">
           <p className="text-xs font-semibold text-glutify-ink">You can still check the ingredients.</p>
           <div className="mt-2 flex gap-2">
@@ -198,15 +203,10 @@ export default function BarcodeTab({
         </div>
       )}
 
-      <div className="my-5 flex items-center gap-3 text-[11px] font-bold uppercase tracking-wide text-glutify-ink-dim">
-        <div className="h-px flex-1 bg-glutify-line" />
-        or
-        <div className="h-px flex-1 bg-glutify-line" />
+      <div className="my-3 flex items-center gap-2.5 text-xs font-medium text-glutify-ink-dim">
+        <div className="h-px flex-1 bg-glutify-line" /> or scan another way <div className="h-px flex-1 bg-glutify-line" />
       </div>
 
-      <h2 className="mb-3.5 text-xs font-bold uppercase tracking-wide text-glutify-ink-dim">
-        Scan Barcode From Photo
-      </h2>
       <input
         ref={fileInputRef}
         type="file"
@@ -219,37 +219,34 @@ export default function BarcodeTab({
       />
       <label
         htmlFor="barcode-photo-input"
-        className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-glutify-line bg-glutify-panel-2 py-9 text-center text-[13.5px] font-semibold text-glutify-ink-dim transition hover:border-glutify-lime-deep hover:bg-glutify-lime-soft hover:text-glutify-ink"
+        className="flex min-h-[50px] cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-[#bdbdaf] bg-glutify-panel-2 px-3 py-3 text-center text-[13px] font-bold text-glutify-ink transition hover:border-glutify-lime-deep hover:bg-glutify-lime-soft"
       >
-        <Upload className="h-4 w-4" />
-        Tap to photograph or upload the barcode
+        <Upload className="h-4 w-4 shrink-0" aria-hidden="true" /> Photograph or upload barcode
       </label>
       <div id="fileScanRegion" className="hidden" />
-      <div className="mt-2 text-[11.5px] text-glutify-ink-dim">
-        If live camera is blocked, try an image instead. Get the barcode in focus, filling most of the frame.
-      </div>
-
-      <div className="mt-3.5 flex gap-2 border-t border-dashed border-glutify-line pt-3.5">
+      <label htmlFor="manual-barcode" className="mt-4 block text-xs font-bold">Enter barcode number</label>
+      <div className="mt-2 flex gap-2">
         <input
           value={manualCode}
           onChange={(e) => { stopScanner(); invalidate(); setStatus(""); setManualCode(e.target.value); }}
-          aria-label="Barcode number"
+          id="manual-barcode" aria-label="Barcode number"
           onKeyDown={(e) => e.key === "Enter" && handleManualLookup()}
           inputMode="numeric"
-          placeholder="Or type the barcode number"
-          className="font-mono min-w-0 flex-1 rounded-full border-[1.5px] border-glutify-line bg-glutify-panel-2 px-4 py-3 text-sm text-glutify-ink placeholder:text-glutify-ink-dim/60 focus:outline-none focus:border-glutify-lime-deep"
+          placeholder="8–14 digits"
+          className="font-mono min-w-0 flex-1 rounded-xl border border-glutify-line bg-glutify-panel-2 px-3 py-3 text-base text-glutify-ink placeholder:text-glutify-ink-dim/60 focus:outline-none focus:border-glutify-lime-deep"
         />
         <button
           onClick={handleManualLookup}
           disabled={busy}
-          className="flex-shrink-0 rounded-full border-[1.5px] border-glutify-ink bg-glutify-ink px-5 py-3 text-[13px] font-extrabold text-glutify-lime"
+          className="flex-shrink-0 rounded-xl border border-glutify-ink bg-glutify-ink px-4 py-3 text-[13px] font-extrabold text-glutify-lime disabled:opacity-60"
         >
           Look up
         </button>
       </div>
-      <div className="mt-2 text-[11.5px] text-glutify-ink-dim">
-        Supported printed numbers: EAN-8, UPC-A, EAN-13 and GTIN-14. Short UPC-E codes may need an expanded UPC-A.
-      </div>
+      <details className="mt-3 text-xs text-glutify-ink-dim">
+        <summary className="cursor-pointer font-semibold">Barcode scanning tips</summary>
+        <p className="mt-2 leading-relaxed">Keep the code sharp and well-lit. Supported printed numbers: EAN-8, UPC-A, EAN-13 and GTIN-14. Short UPC-E codes may need an expanded UPC-A.</p>
+      </details>
     </div>
   );
 }

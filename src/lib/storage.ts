@@ -68,10 +68,10 @@ export function timeAgo(ts: number): string {
 }
 
 export const VERDICT_LABEL: Record<ScanHistoryEntry["verdict"], string> = {
-  clear: "No sources detected",
+  clear: "No matching terms",
   unknown: "Recheck required",
   warn: "Check closer",
-  bad: "Contains gluten",
+  bad: "Source detected",
 };
 
 export function getSafeSpots(): SafeSpot[] {
