@@ -204,7 +204,7 @@ export default function BarcodeTab({
       )}
 
       <div className="my-3 flex items-center gap-2.5 text-xs font-medium text-glutify-ink-dim">
-        <div className="h-px flex-1 bg-glutify-line" /> or scan another way <div className="h-px flex-1 bg-glutify-line" />
+        <div className="h-px flex-1 bg-glutify-line" /> Other ways to look up <div className="h-px flex-1 bg-glutify-line" />
       </div>
 
       <input
@@ -213,13 +213,13 @@ export default function BarcodeTab({
         accept="image/*"
         capture="environment"
         onChange={handlePhotoUpload}
-        className="sr-only"
+        className="peer sr-only"
         disabled={busy}
         id="barcode-photo-input"
       />
       <label
         htmlFor="barcode-photo-input"
-        className="flex min-h-[50px] cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-[#bdbdaf] bg-glutify-panel-2 px-3 py-3 text-center text-[13px] font-bold text-glutify-ink transition hover:border-glutify-lime-deep hover:bg-glutify-lime-soft"
+        className="flex min-h-[50px] cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-[#bdbdaf] bg-glutify-panel-2 px-3 py-3 text-center text-[13px] font-bold text-glutify-ink transition hover:border-glutify-lime-deep hover:bg-glutify-lime-soft peer-focus-visible:ring-2 peer-focus-visible:ring-[#657b08]"
       >
         <Upload className="h-4 w-4 shrink-0" aria-hidden="true" /> Photograph or upload barcode
       </label>

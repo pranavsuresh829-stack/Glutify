@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ScanBarcode, Camera, AlignLeft, Bell, BookOpen, MapPin, History, Share2, ArrowRight, ShieldCheck, Smartphone } from "lucide-react";
+import { ScanBarcode, Camera, AlignLeft, Bell, BookOpen, MapPin, History, Share2, ArrowRight, ShieldCheck, Smartphone, HelpCircle } from "lucide-react";
 import ConsentModal from "../components/ConsentModal";
 import FeedbackModal from "../components/FeedbackModal";
 import ResultCard from "../components/ResultCard";
@@ -19,14 +19,17 @@ import { ackConsent, hasAckedConsent, saveScan, setHistorySaved } from "../lib/s
 
 type TabId = "barcode" | "photo" | "text" | "guide" | "spots" | "history" | "recalls";
 
-const TABS = [
+const SCAN_MODES = [
   { id: "barcode", label: "Barcode", icon: ScanBarcode },
   { id: "photo", label: "Photo", icon: Camera },
   { id: "text", label: "Text", icon: AlignLeft },
+] as const;
+const DESTINATIONS = [
+  { id: "barcode", label: "Scan", icon: ScanBarcode },
   { id: "recalls", label: "Recalls", icon: Bell },
-  { id: "guide", label: "Guide", icon: BookOpen },
   { id: "spots", label: "Spots", icon: MapPin },
   { id: "history", label: "History", icon: History },
+  { id: "guide", label: "Guide", icon: BookOpen },
 ] as const;
 const PUBLIC_URL = "https://glutify.vercel.app/";
 
@@ -42,7 +45,11 @@ export default function GlutifyPage() {
   const [saved, setSaved] = useState(false);
   const [sessionAcknowledged, setSessionAcknowledged] = useState(false);
   const storedAcknowledgement = useSyncExternalStore(subscribeToStorage, hasAckedConsent, () => false);
-  const showConsent = !sessionAcknowledged && !storedAcknowledgement;
+  const needsConsent = !sessionAcknowledged && !storedAcknowledgement;
+  const [showHelp, setShowHelp] = useState(false);
+  const [exampleVersion, setExampleVersion] = useState(0);
+  const [sampleResult, setSampleResult] = useState(false);
+  const isScan = activeTab === "barcode" || activeTab === "photo" || activeTab === "text";
   const [showFeedback, setShowFeedback] = useState(false);
   const [shareStatus, setShareStatus] = useState("");
   const resultRef = useRef<HTMLDivElement>(null);
@@ -71,16 +78,21 @@ export default function GlutifyPage() {
     setResult(null);
     setCurrentScanId(null);
     setSaved(false);
+    setSampleResult(false);
   }
 
-  function selectTab(id: TabId) {
+  function selectTab(id: TabId, example = false) {
+    if (id === activeTab && !example) return;
+    setExampleVersion(v => example ? v + 1 : 0);
     setActiveTab(id);
     resetResult();
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
-  function handleResult(r: CheckResult) {
+  function handleResult(r: CheckResult, sample = false) {
     setResult(r);
-    setCurrentScanId(r.verdict === "unknown" ? null : saveScan(r));
+    setSampleResult(sample);
+    setCurrentScanId(sample || r.verdict === "unknown" ? null : saveScan(r));
     setSaved(false);
   }
 
@@ -92,68 +104,80 @@ export default function GlutifyPage() {
 
   return (
     <div className="min-h-screen bg-glutify-bg">
-      {showConsent && (
+      {(needsConsent || showHelp) && (
         <ConsentModal
-          onAck={() => {
+          required={needsConsent}
+          onAck={(example = false) => {
             ackConsent();
             setSessionAcknowledged(true);
+            setShowHelp(false);
+            if (example) selectTab("text", true);
           }}
+          onClose={() => setShowHelp(false)}
         />
       )}
       {showFeedback && <FeedbackModal onClose={() => setShowFeedback(false)} />}
 
-      <main className="mx-auto max-w-[760px] pb-12 sm:px-6">
-        <header className="flex items-center justify-between px-5 pb-3 pt-4 sm:px-4 sm:pt-6">
-          <button aria-label="Glutify home" onClick={() => { selectTab("barcode"); window.scrollTo({ top: 0 }); }} className="font-display text-[29px] font-extrabold leading-none tracking-[-0.07em]">
+      <main className="glutify-main mx-auto max-w-[760px] sm:px-6">
+        <header className="glutify-header flex items-center justify-between gap-2 px-4 pb-3 pt-4 sm:pt-6">
+          <button aria-label="Glutify home" onClick={() => { selectTab("barcode"); window.scrollTo({ top: 0, behavior: "instant" }); }} className="font-display text-[29px] font-extrabold leading-none tracking-[-0.07em]">
             glut<span className="text-[#687e00]">ify</span><span className="text-glutify-ink">.</span>
           </button>
-          <button onClick={shareGlutify} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-glutify-line bg-white px-4 text-sm font-bold hover:border-glutify-ink">
-            <Share2 size={16} aria-hidden="true" /> Share
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button aria-label="How it works" onClick={() => setShowHelp(true)} className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-glutify-ink-dim hover:bg-glutify-panel-2 hover:text-glutify-ink">
+              <HelpCircle size={21} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+            <button onClick={shareGlutify} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-glutify-line bg-white px-3.5 text-[13px] font-bold hover:border-glutify-ink">
+              <Share2 size={16} aria-hidden="true" /> Share
+            </button>
+          </div>
         </header>
         {shareStatus && <p role="status" className="mx-4 mb-2 break-all text-xs font-medium text-glutify-ink-dim">{shareStatus}</p>}
 
-        <div className="relative mx-4 mb-4 overflow-hidden rounded-[26px] bg-[#e1f672] px-5 py-5 sm:px-8 sm:py-7">
-          <div className="relative flex items-center gap-2">
-            <div className="min-w-0 flex-1">
-              <h1 className="font-display text-[24px] font-extrabold leading-[1.04] min-[360px]:text-[29px] tracking-[-0.05em] sm:text-[43px]">
-                Gluten label checks,<br className="hidden sm:block" /> made simpler.
-              </h1>
-              <p className="mt-2.5 max-w-[380px] text-[13px] font-medium leading-relaxed text-[#394012] sm:text-[15px]">
-                Scan a barcode, read an ingredients label or explore Canadian food recalls.
-              </p>
-              <p className="mt-3 flex items-center gap-1.5 text-[11px] font-bold text-[#394012] sm:text-xs"><ShieldCheck size={15} className="shrink-0" aria-hidden="true" /> Free to use. No account needed.</p>
-            </div>
-            <div className="flex w-[64px] min-[360px]:w-[94px] flex-shrink-0 items-center justify-center rounded-full bg-[#eff9b0] sm:w-[158px]">
-              <HeroMascot className="h-[64px] w-[64px] min-[360px]:h-[94px] min-[360px]:w-[94px] sm:h-[158px] sm:w-[158px]" />
-            </div>
-          </div>
-        </div>
-
-        <nav aria-label="Glutify tools" className="mx-4 mb-3.5 space-y-2">
-          <div className="grid grid-cols-3 gap-2">
-            {TABS.slice(0, 3).map(t => (
-              <button key={t.id} onClick={() => selectTab(t.id)} aria-pressed={activeTab === t.id}
-                className={`flex min-h-[62px] min-w-0 flex-col items-center justify-center gap-1 rounded-2xl border px-1 py-2 text-[13px] font-bold transition sm:flex-row sm:gap-2 ${activeTab === t.id ? "border-glutify-ink bg-glutify-ink text-glutify-lime shadow-sm" : "border-glutify-line bg-glutify-panel text-glutify-ink hover:border-glutify-ink"}`}>
-                <t.icon size={21} strokeWidth={1.9} aria-hidden="true" />
-                {t.label}
-              </button>
-            ))}
-          </div>
-          <div className="grid grid-cols-4 gap-1.5">
-            {TABS.slice(3).map(t => (
-              <button key={t.id} onClick={() => selectTab(t.id)} aria-pressed={activeTab === t.id}
-                className={`flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-xl border px-0.5 text-[11px] font-semibold transition min-[380px]:text-xs sm:gap-2 sm:text-sm ${activeTab === t.id ? "border-glutify-ink bg-glutify-ink text-glutify-lime" : "border-glutify-line bg-glutify-panel text-glutify-ink-dim hover:border-glutify-ink"}`}>
-                <t.icon size={15} aria-hidden="true" className="shrink-0" /> {t.label}
-              </button>
-            ))}
+        <nav aria-label="Main navigation" className="glutify-nav z-30 border-glutify-line bg-glutify-panel sm:mx-4 sm:mb-5 sm:rounded-2xl sm:border sm:p-1.5">
+          <div className="mx-auto grid max-w-[680px] grid-cols-5 gap-0.5 sm:gap-1">
+            {DESTINATIONS.map(t => {
+              const selected = t.id === "barcode" ? isScan : activeTab === t.id;
+              return (
+                <button key={t.id} onClick={() => selectTab(t.id)} aria-pressed={selected}
+                  className={`flex min-h-[57px] min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 text-[11px] font-semibold transition sm:min-h-11 sm:flex-row sm:gap-2 sm:text-sm ${selected ? "bg-glutify-lime-soft text-glutify-ink" : "text-glutify-ink-dim hover:bg-glutify-panel-2 hover:text-glutify-ink"}`}>
+                  <t.icon size={21} strokeWidth={selected ? 2.3 : 1.8} aria-hidden="true" />
+                  {t.label}
+                </button>
+              );
+            })}
           </div>
         </nav>
 
-        <section ref={scannerRef} aria-label="Selected tool" className="mx-4 mb-4 scroll-mt-4 rounded-[22px] border border-glutify-line bg-glutify-panel p-4 shadow-[0_3px_20px_rgba(40,40,20,0.035)] sm:p-6">
+        {isScan ? (
+          <div className="mx-4 mb-4 flex items-center gap-3 rounded-[23px] bg-[#e1f672] px-4 py-4 min-[360px]:px-5 sm:gap-6 sm:px-7 sm:py-5">
+            <div className="min-w-0 flex-1">
+              <h1 className="font-display text-[24px] min-[360px]:text-[27px] font-extrabold leading-[1.03] tracking-[-0.05em] sm:text-[36px]">Gluten label checks,<br className="hidden sm:block" /> made simpler.</h1>
+              <p className="mt-1.5 max-w-[360px] text-xs font-medium leading-relaxed text-[#394012] sm:text-sm">Check barcodes, labels or ingredients. No account needed.</p>
+            </div>
+            <div className="flex h-[62px] w-[62px] shrink-0 items-center justify-center rounded-full bg-[#eff9b0] min-[360px]:h-[76px] min-[360px]:w-[76px] sm:h-[108px] sm:w-[108px]">
+              <HeroMascot className="h-full w-full" />
+            </div>
+          </div>
+        ) : (
+          <h1 className="sr-only">{DESTINATIONS.find(t => t.id === activeTab)?.label}</h1>
+        )}
+
+        <section ref={scannerRef} aria-label="Selected tool" className="mx-4 mb-4 scroll-mt-4 rounded-[22px] border border-glutify-line bg-glutify-panel p-4 sm:p-6">
+          {isScan && (
+            <nav aria-label="Check method" className="mb-4 grid grid-cols-3 gap-1 rounded-2xl bg-glutify-panel-2 p-1.5">
+              {SCAN_MODES.map(t => (
+                <button key={t.id} onClick={() => selectTab(t.id)} aria-pressed={activeTab === t.id}
+                  className={`flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl px-1 text-xs font-bold transition sm:text-sm ${activeTab === t.id ? "bg-glutify-panel text-glutify-ink shadow-sm" : "text-glutify-ink-dim hover:text-glutify-ink"}`}>
+                  <t.icon size={17} strokeWidth={activeTab === t.id ? 2.3 : 1.8} aria-hidden="true" />
+                  {t.label}
+                </button>
+              ))}
+            </nav>
+          )}
           {activeTab === "barcode" && <BarcodeTab onResult={handleResult} onReset={resetResult} onChoosePhoto={() => selectTab("photo")} onChooseText={() => selectTab("text")} />}
           {activeTab === "photo" && <PhotoLabelTab onResult={handleResult} onReset={resetResult} />}
-          {activeTab === "text" && <TextTab onResult={handleResult} onReset={resetResult} />}
+          {activeTab === "text" && <TextTab key={exampleVersion} initialExample={exampleVersion > 0} onResult={handleResult} onReset={resetResult} />}
           {activeTab === "guide" && <GuideTab />}
           {activeTab === "recalls" && <RecallsTab />}
           {activeTab === "spots" && <SpotsTab />}
@@ -162,17 +186,25 @@ export default function GlutifyPage() {
 
         {result && (
           <div ref={resultRef} className="mt-4 scroll-mt-4" role="region" aria-label="Ingredient check result" aria-live="polite">
-            <ResultCard result={result} saved={saved} onToggleSaved={handleToggleSaved} onCheckLabel={() => { selectTab("photo"); scannerRef.current?.scrollIntoView({ block: "start" }); }} />
+            <ResultCard result={result} isSample={sampleResult} saved={saved} onToggleSaved={handleToggleSaved} onCheckLabel={() => { selectTab("photo"); scannerRef.current?.scrollIntoView({ block: "start" }); }} />
           </div>
         )}
 
-        {activeTab === "barcode" && !result && (
-          <button onClick={() => selectTab("recalls")} className="mx-4 mb-4 flex w-[calc(100%-2rem)] items-center gap-3 rounded-2xl border border-glutify-line bg-white p-3.5 text-left hover:border-glutify-ink">
-            <span className="rounded-xl bg-glutify-warn-bg p-2.5 text-[#895500]"><Bell size={20} aria-hidden="true" /></span>
-            <span className="min-w-0 flex-1"><span className="block text-sm font-bold">Canadian food recalls</span><span className="mt-0.5 block text-xs text-glutify-ink-dim">Browse official gluten and wheat notices.</span></span>
-            <ArrowRight size={18} className="shrink-0" aria-hidden="true" />
-          </button>
+        {isScan && !result && (
+          <div className="mx-4 mb-4 divide-y divide-glutify-line overflow-hidden rounded-2xl border border-glutify-line bg-white">
+            {activeTab !== "text" && <button onClick={() => selectTab("text", true)} className="flex w-full items-center gap-3 p-3.5 text-left hover:bg-glutify-panel-2">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-glutify-lime-soft"><AlignLeft size={20} aria-hidden="true" /></span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-bold">Try a sample label</span><span className="mt-0.5 block text-xs text-glutify-ink-dim">See how an ingredient check works.</span></span>
+              <ArrowRight size={17} className="shrink-0" aria-hidden="true" />
+            </button>}
+            <button onClick={() => selectTab("recalls")} className="flex w-full items-center gap-3 p-3.5 text-left hover:bg-glutify-panel-2">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-glutify-warn-bg text-[#895500]"><Bell size={20} aria-hidden="true" /></span>
+              <span className="min-w-0 flex-1"><span className="block text-sm font-bold">Canadian food recalls</span><span className="mt-0.5 block text-xs text-glutify-ink-dim">Browse official gluten and wheat notices.</span></span>
+              <ArrowRight size={17} className="shrink-0" aria-hidden="true" />
+            </button>
+          </div>
         )}
+        <p className="mx-4 mb-4 flex items-start gap-2 text-xs leading-relaxed text-glutify-ink-dim"><ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden="true" /><span>Checks flag possible gluten sources. Always verify the full package label; Glutify cannot determine food safety or cross-contact.</span></p>
         <details className="mx-4 mb-5 rounded-2xl border border-glutify-line bg-white p-3.5 text-sm">
           <summary className="cursor-pointer font-bold"><Smartphone size={17} className="mr-2 inline" aria-hidden="true" /> Add Glutify to your phone</summary>
           <p className="mt-2 text-xs leading-relaxed text-glutify-ink-dim">On iPhone, open Glutify in Safari, tap Share, then Add to Home Screen. On Android, open your browser menu and choose Add to Home screen or Install app if available. Internet access is required for barcode and recall lookups.</p>

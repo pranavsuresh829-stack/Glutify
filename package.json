@@ -12,6 +12,7 @@
     "predev": "node scripts/prepare-ocr.mjs"
   },
   "dependencies": {
+    "@vercel/analytics": "^2.0.1",
     "@zxing/browser": "^0.2.1",
     "@zxing/library": "^0.23.0",
     "fast-xml-parser": "^5.12.1",

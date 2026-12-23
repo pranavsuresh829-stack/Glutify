@@ -14,7 +14,7 @@ export default function PrivacyPage() {
         </Link>
 
         <h1 className="font-display mt-4 text-[28px] font-extrabold tracking-tight">Privacy Policy</h1>
-        <p className="mt-1 text-[12.5px] text-glutify-ink-dim">Last updated: December 21, 2026</p>
+        <p className="mt-1 text-[12.5px] text-glutify-ink-dim">Last updated: December 23, 2026</p>
 
         <div className="mt-6 space-y-6 text-[13.5px] leading-relaxed text-glutify-ink">
           <section>
@@ -23,7 +23,7 @@ export default function PrivacyPage() {
               Glutify does not have user accounts, does not run ad tracking, and does not have a
               server database of user profiles. Your scan history and food bookmarks stay on your own device. The only
               things that leave your device are: what you type into the feedback form, the barcode
-              number when you look up a product, anonymous visit counts (details below), and requests to download the software that powers label reading and publicly available product photos. Your photos themselves are
+              number when you look up a product, privacy-conscious website analytics (details below), and requests to download the software that powers label reading and publicly available product photos. Your photos themselves are
               never uploaded anywhere.
             </p>
           </section>
@@ -86,11 +86,14 @@ export default function PrivacyPage() {
           <section>
             <h2 className="font-display mb-2 text-base font-bold">Analytics</h2>
             <p className="text-glutify-ink-dim">
-              We use Cloudflare Web Analytics to see how many people visit the site and which pages
-              they land on. It doesn&apos;t use cookies, doesn&apos;t fingerprint your device, and
-              doesn&apos;t give us any way to identify you individually or follow you across other
-              sites. It only reports aggregate counts: visits and page views. We have no advertising
-              trackers of any kind.
+              We use Vercel Web Analytics to measure page views, estimated visitors, referral
+              sources, general geographic region and browser/device categories. Vercel does not use
+              analytics cookies; it estimates unique visitors using a request-derived identifier
+              that resets daily. Only public page views are sent, with query strings and fragments
+              stripped. We do not send barcode numbers, ingredient text, photos, scan results, saved
+              items, restaurant bookmarks or health information to analytics. Glutify honors
+              browser Do Not Track and Global Privacy Control signals for analytics events.
+              We do not use advertising trackers. See <a href="https://vercel.com/docs/analytics/privacy-policy" target="_blank" rel="noreferrer" className="underline">Vercel&apos;s analytics privacy information</a>.
             </p>
             <p className="mt-3 text-glutify-ink-dim">
               Product photos, when available, are fetched directly from Open Food Facts’ image host. Its hosting provider may process ordinary request metadata; we do not send personal information or your photos to it.

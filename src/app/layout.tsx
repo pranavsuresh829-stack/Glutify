@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import "./globals.css";
+import SiteAnalytics from "../components/SiteAnalytics";
 
 const display = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -26,7 +27,7 @@ export const metadata: Metadata = {
   appleWebApp: {
     capable: true,
     title: "Glutify",
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
   },
   openGraph: {
     title: TITLE,
@@ -42,9 +43,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#131309",
+  themeColor: "#faf9f4",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -56,12 +58,7 @@ export default function RootLayout({
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body className="font-body bg-glutify-bg text-glutify-ink antialiased">
         {children}
-        <script
-          defer
-          type="module"
-          src="https://static.cloudflareinsights.com/beacon.min.js"
-          data-cf-beacon='{"token": "1bf5ce98d8b2404394c28ed032fc4264"}'
-        />
+        <SiteAnalytics />
       </body>
     </html>
   );
