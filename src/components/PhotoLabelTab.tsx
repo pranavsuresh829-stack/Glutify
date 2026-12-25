@@ -3,7 +3,8 @@
 import { ChangeEvent, useEffect, useRef, useState } from "react";
 import { Camera, Upload, ShieldCheck } from "lucide-react";
 import { readLabelImage } from "../lib/labelOcr";
-import { checkIngredientsText } from "../lib/glutenCheck";
+import { imageInputError } from "../lib/imageInput";
+import { checkIngredientsText, MAX_INGREDIENT_CHARS } from "../lib/glutenCheck";
 import type { CheckResult } from "../lib/types";
 
 export default function PhotoLabelTab({ onResult, onReset }: {
@@ -41,8 +42,9 @@ export default function PhotoLabelTab({ onResult, onReset }: {
     urlRef.current = null;
     setPreviewUrl(null);
     setFile(null);
-    if (f.size > 15 * 1024 * 1024 || (f.type && !f.type.startsWith("image/"))) {
-      setStatus("Choose a photo under 15 MB, such as a JPEG or PNG.");
+    const validationError = imageInputError(f);
+    if (validationError) {
+      setStatus(validationError);
       return;
     }
     setStatus("");
@@ -92,7 +94,7 @@ export default function PhotoLabelTab({ onResult, onReset }: {
   }
 
   function checkReviewedText() {
-    if (!verified || !reviewText?.trim()) return;
+    if (!verified || !reviewText?.trim() || reviewText.length > MAX_INGREDIENT_CHARS) return;
     onResult(checkIngredientsText(reviewText, "Reviewed photo text"));
   }
 
@@ -132,11 +134,12 @@ export default function PhotoLabelTab({ onResult, onReset }: {
           <label htmlFor="review-photo-text" className="text-sm font-bold">Review and correct label text</label>
           <textarea id="review-photo-text" className="min-h-[140px] w-full rounded-2xl border border-glutify-line bg-glutify-panel-2 p-3 text-base" value={reviewText}
             onChange={e => { setReviewText(e.target.value); setVerified(false); onReset(); }} />
-          <label className="flex items-start gap-2 text-xs leading-relaxed">
+          {reviewText.length > MAX_INGREDIENT_CHARS && <p role="alert" className="text-xs font-semibold text-[#855500]">Label text exceeds 12,000 characters. Review and correct it before checking.</p>}
+          <label className="flex min-h-11 items-start gap-2 text-xs leading-relaxed">
             <input type="checkbox" className="mt-0.5 h-5 w-5 shrink-0 accent-[#657b08]" checked={verified} onChange={e => { setVerified(e.target.checked); onReset(); }} />
             I compared this text to the entire physical ingredients list and any allergen or precautionary statements.
           </label>
-          <button onClick={checkReviewedText} disabled={!verified || !reviewText.trim()} className="w-full rounded-full bg-glutify-ink py-4 text-sm font-bold text-glutify-lime disabled:opacity-40">Check reviewed text</button>
+          <button onClick={checkReviewedText} disabled={!verified || !reviewText.trim() || reviewText.length > MAX_INGREDIENT_CHARS} className="w-full rounded-full bg-glutify-ink py-4 text-sm font-bold text-glutify-lime disabled:opacity-40">Check reviewed text</button>
         </div>
       )}
     </div>

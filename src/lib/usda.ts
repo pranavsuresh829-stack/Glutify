@@ -1,6 +1,7 @@
 import type { CheckResult } from "./types";
 import { analyzeIngredients, buildResult } from "./glutenCheck";
-import { BARCODE_PATTERN, hasValidChecksum } from "./barcodeScan";
+import { canonicalGtin } from "./barcodeScan";
+export { canonicalGtin } from "./barcodeScan";
 
 interface FdcFood {
   dataType?: unknown;
@@ -17,12 +18,6 @@ interface FdcFood {
 
 function clean(value: unknown, limit = 8000): string {
   return typeof value === "string" ? value.trim().slice(0, limit) : "";
-}
-
-/** GTIN representations may be zero-padded, never fuzzily match product names. */
-export function canonicalGtin(value: unknown): string | null {
-  if (typeof value !== "string" || !BARCODE_PATTERN.test(value) || !hasValidChecksum(value)) return null;
-  return value.padStart(14, "0");
 }
 
 export function interpretUsdaSearch(data: unknown, code: string): CheckResult | null {

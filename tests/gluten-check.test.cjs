@@ -68,7 +68,7 @@ test('invalid manual GTINs fail before network lookup', async () => {
 test('lookup returns unknown when OFF responds with empty ingredient data', async () => {
   const original=global.fetch;
   try {
-    global.fetch=async ()=>new Response(JSON.stringify({status:1, product:{product_name:'Example'}}),{status:200});
+    global.fetch=async ()=>new Response(JSON.stringify({status:1, code:'3017620422003', product:{product_name:'Example'}}),{status:200});
     assert.equal((await lookupBarcode(code)).result.verdict,'unknown');
   } finally {global.fetch=original;}
 });

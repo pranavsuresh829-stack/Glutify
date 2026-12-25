@@ -91,7 +91,7 @@ test('USDA server uses secret upstream and returns only sanitized exact match', 
 test('No reassessment against USDA when OFF returns a direct warning', async () => {
   const original=global.fetch; let calls=0;
   try {
-    global.fetch=async ()=>{calls++;return Response.json({status:1,product:{ingredients_text_en:'Wheat flour, salt'}})};
+    global.fetch=async ()=>{calls++;return Response.json({status:1,code:'3017620422003',product:{ingredients_text_en:'Wheat flour, salt'}})};
     assert.equal((await lookupBarcode(code)).result.verdict,'bad');
     assert.equal(calls,1);
   } finally {global.fetch=original;}
@@ -109,7 +109,7 @@ test('Missing OFF triggers USDA fallback', async () => {
 test('USDA failure retains unknown OFF result rather than declaring safe', async () => {
   const original=global.fetch;
   try {
-    global.fetch=async url=>String(url).includes('openfoodfacts')?Response.json({status:1,product:{product_name:'Example'}}):new Response('',{status:503});
+    global.fetch=async url=>String(url).includes('openfoodfacts')?Response.json({status:1,code:'3017620422003',product:{product_name:'Example'}}):new Response('',{status:503});
     assert.equal((await lookupBarcode(code)).result.verdict,'unknown');
   } finally {global.fetch=original;}
 });

@@ -2,9 +2,9 @@
 
 import { ChangeEvent, useEffect, useRef, useState } from "react";
 import { Camera, Upload, ScanBarcode, LoaderCircle } from "lucide-react";
-import { lookupBarcode } from "../lib/openFoodFacts";
 import { BARCODE_PATTERN, decodeBarcodeFromFile, hasValidChecksum } from "../lib/barcodeScan";
 import { CheckResult } from "../lib/types";
+import { imageInputError } from "../lib/imageInput";
 import type { IScannerControls } from "@zxing/browser";
 
 const CODE_PATTERN = BARCODE_PATTERN;
@@ -27,7 +27,7 @@ export default function BarcodeTab({
   const requestRef = useRef<AbortController | null>(null);
   const generation = useRef(0);
   const cameraGeneration = useRef(0);
-  const cameraStarting = useRef(false);
+  const cameraStarting = useRef<number | null>(null);
 
   useEffect(() => () => {
     generation.current++;
@@ -52,32 +52,42 @@ export default function BarcodeTab({
     requestRef.current = controller;
     setBusy(true);
     setStatus(`Looking up ${code}…`);
-    const { result, statusMessage } = await lookupBarcode(code, controller.signal, () => {
-      if (id === generation.current) setStatus("Checking an additional product database…");
-    });
-    if (id !== generation.current) return;
-    setBusy(false);
-    setStatus(statusMessage);
-    requestRef.current = null;
-    if (result) onResult(result);
+    try {
+      const { lookupBarcode } = await import("../lib/openFoodFacts");
+      if (id !== generation.current) return;
+      const { result, statusMessage } = await lookupBarcode(code, controller.signal, () => {
+        if (id === generation.current) setStatus("Checking an additional product database…");
+      });
+      if (id !== generation.current) return;
+      setStatus(statusMessage);
+      if (result) onResult(result);
+    } catch {
+      if (id === generation.current) setStatus("Couldn't start the lookup. Try again or check the physical label with Photo or Text.");
+    } finally {
+      if (id === generation.current) {
+        setBusy(false);
+        requestRef.current = null;
+      }
+    }
   }
 
   function stopScanner() {
     cameraGeneration.current++;
+    cameraStarting.current = null;
     controlsRef.current?.stop();
     controlsRef.current = null;
     setScanning(false);
   }
 
   async function startScanner() {
-    if (cameraStarting.current || scanning || busy) return;
+    if (cameraStarting.current !== null || scanning || busy) return;
     invalidate();
     if (!navigator.mediaDevices?.getUserMedia) {
       setStatus("Live camera is unavailable. Try a barcode photo or type its number.");
       return;
     }
     const id = ++cameraGeneration.current;
-    cameraStarting.current = true;
+    cameraStarting.current = id;
     setScanning(true);
     setStatus("Requesting camera…");
     try {
@@ -116,7 +126,7 @@ export default function BarcodeTab({
         ? "Camera permission was blocked. Try a barcode photo or type its number."
         : "Live camera couldn't start. Try a barcode photo or type its number.");
     } finally {
-      cameraStarting.current = false;
+      if (cameraStarting.current === id) cameraStarting.current = null;
     }
   }
 
@@ -126,6 +136,8 @@ export default function BarcodeTab({
     e.target.value = "";
     stopScanner();
     invalidate();
+    const validationError = imageInputError(file);
+    if (validationError) { setStatus(validationError); return; }
     const id = generation.current;
     setStatus("Reading barcode from photo…");
     setBusy(true);
@@ -193,12 +205,13 @@ export default function BarcodeTab({
       <div role="status" className={`text-[13px] font-semibold leading-relaxed text-glutify-ink-dim ${status ? "mt-3 rounded-xl bg-glutify-panel-2 p-2.5" : ""}`}>
         {status}
       </div>
-      {!busy && !scanning && status && /not found|no complete|failed|timed out|busy/i.test(status) && (
+      {busy && <button type="button" onClick={() => { invalidate(); setStatus("Lookup cancelled. Try again or check the physical label."); }} className="mt-2 min-h-11 w-full rounded-xl border border-glutify-line py-2 text-sm font-bold">Cancel lookup</button>}
+      {!busy && !scanning && status && /not found|no complete|failed|timed out|busy|unavailable|not enough|isn't enough|mismatched|couldn't|blocked|cancelled/i.test(status) && (
         <div className="mt-2 rounded-2xl border border-glutify-line bg-glutify-panel-2 p-3">
           <p className="text-xs font-semibold text-glutify-ink">You can still check the ingredients.</p>
           <div className="mt-2 flex gap-2">
-            <button onClick={onChoosePhoto} className="flex-1 rounded-full bg-glutify-ink py-2.5 text-xs font-bold text-glutify-lime">Photo of label</button>
-            <button onClick={onChooseText} className="flex-1 rounded-full border border-glutify-line bg-glutify-panel py-2.5 text-xs font-bold">Paste ingredients</button>
+            <button onClick={onChoosePhoto} className="min-h-11 flex-1 rounded-full bg-glutify-ink py-2.5 text-xs font-bold text-glutify-lime">Photo of label</button>
+            <button onClick={onChooseText} className="min-h-11 flex-1 rounded-full border border-glutify-line bg-glutify-panel py-2.5 text-xs font-bold">Paste ingredients</button>
           </div>
         </div>
       )}

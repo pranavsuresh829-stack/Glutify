@@ -1,4 +1,4 @@
-import { canonicalGtin } from "./usda";
+import { canonicalGtin } from "./barcodeScan";
 
 /** Only load the provider's own HTTPS front photo, for the same product code. */
 export function trustedOffImage(value: unknown, barcode: string): string | undefined {

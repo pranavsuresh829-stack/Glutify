@@ -2,22 +2,28 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { ScanBarcode, Camera, AlignLeft, Bell, BookOpen, MapPin, History, Share2, ArrowRight, ShieldCheck, Smartphone, HelpCircle } from "lucide-react";
 import ConsentModal from "../components/ConsentModal";
-import FeedbackModal from "../components/FeedbackModal";
-import ShareModal from "../components/ShareModal";
 import type { FeedbackCategory } from "../lib/feedback";
-import ResultCard from "../components/ResultCard";
 import BarcodeTab from "../components/BarcodeTab";
-import PhotoLabelTab from "../components/PhotoLabelTab";
-import TextTab from "../components/TextTab";
-import GuideTab from "../components/GuideTab";
-import SpotsTab from "../components/SpotsTab";
-import RecallsTab from "../components/RecallsTab";
-import HistoryTab from "../components/HistoryTab";
 import { HeroMascot } from "../components/Mascot";
 import { CheckResult } from "../lib/types";
 import { ackConsent, hasAckedConsent, saveScan, setHistorySaved } from "../lib/storage";
+
+function ToolLoading() {
+  return <p role="status" className="min-h-16 py-5 text-center text-sm font-medium text-glutify-ink-dim">Loading…</p>;
+}
+// The scanner and first-use acknowledgement remain immediate. Other tools load when opened.
+const FeedbackModal = dynamic(() => import("../components/FeedbackModal"), { loading: ToolLoading });
+const ShareModal = dynamic(() => import("../components/ShareModal"), { loading: ToolLoading });
+const ResultCard = dynamic(() => import("../components/ResultCard"), { loading: ToolLoading });
+const PhotoLabelTab = dynamic(() => import("../components/PhotoLabelTab"), { loading: ToolLoading });
+const TextTab = dynamic(() => import("../components/TextTab"), { loading: ToolLoading });
+const GuideTab = dynamic(() => import("../components/GuideTab"), { loading: ToolLoading });
+const SpotsTab = dynamic(() => import("../components/SpotsTab"), { loading: ToolLoading });
+const RecallsTab = dynamic(() => import("../components/RecallsTab"), { loading: ToolLoading });
+const HistoryTab = dynamic(() => import("../components/HistoryTab"), { loading: ToolLoading });
 
 type TabId = "barcode" | "photo" | "text" | "guide" | "spots" | "history" | "recalls";
 
@@ -44,6 +50,7 @@ export default function GlutifyPage() {
   const [result, setResult] = useState<CheckResult | null>(null);
   const [currentScanId, setCurrentScanId] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [historyError, setHistoryError] = useState("");
   const [sessionAcknowledged, setSessionAcknowledged] = useState(false);
   const storedAcknowledgement = useSyncExternalStore(subscribeToStorage, hasAckedConsent, () => false);
   const needsConsent = !sessionAcknowledged && !storedAcknowledgement;
@@ -63,6 +70,7 @@ export default function GlutifyPage() {
   function resetResult() {
     setResult(null);
     setCurrentScanId(null);
+    setHistoryError("");
     setSaved(false);
     setSampleResult(false);
   }
@@ -78,14 +86,21 @@ export default function GlutifyPage() {
   function handleResult(r: CheckResult, sample = false) {
     setResult(r);
     setSampleResult(sample);
-    setCurrentScanId(sample || r.verdict === "unknown" ? null : saveScan(r));
+    setHistoryError("");
+    if (sample || r.verdict === "unknown") setCurrentScanId(null);
+    else {
+      const stored = saveScan(r);
+      setCurrentScanId(stored.ok ? stored.id : null);
+      if (!stored.ok) setHistoryError(stored.message);
+    }
     setSaved(false);
   }
 
   function handleToggleSaved() {
     if (!currentScanId) return;
-    setHistorySaved(currentScanId, !saved);
-    setSaved((s) => !s);
+    const stored = setHistorySaved(currentScanId, !saved);
+    if (stored.ok) { setSaved(s => !s); setHistoryError(""); }
+    else setHistoryError(stored.message);
   }
 
   return (
@@ -172,7 +187,7 @@ export default function GlutifyPage() {
 
         {result && (
           <div ref={resultRef} className="mt-4 scroll-mt-4" role="region" aria-label="Ingredient check result" aria-live="polite">
-            <ResultCard result={result} isSample={sampleResult} saved={saved} onToggleSaved={handleToggleSaved} onCheckLabel={() => { selectTab("photo"); scannerRef.current?.scrollIntoView({ block: "start" }); }} />
+            <ResultCard result={result} isSample={sampleResult} saved={saved} canSave={!!currentScanId} historyError={historyError} onToggleSaved={handleToggleSaved} onCheckLabel={() => { selectTab("photo"); scannerRef.current?.scrollIntoView({ block: "start" }); }} />
             {!sampleResult && <button type="button" onClick={() => setFeedback("ingredient")} className="mx-4 mb-2 flex min-h-11 items-center text-xs font-semibold text-glutify-ink-dim underline underline-offset-4 hover:text-glutify-ink">Report an issue with this result</button>}
           </div>
         )}

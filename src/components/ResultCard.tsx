@@ -16,12 +16,16 @@ const VERDICT_STYLES: Record<CheckResult["verdict"], { bg: string; text: string 
 export default function ResultCard({
   result,
   saved,
+  canSave = true,
+  historyError = "",
   isSample = false,
   onToggleSaved,
   onCheckLabel,
 }: {
   result: CheckResult;
   saved: boolean;
+  canSave?: boolean;
+  historyError?: string;
   isSample?: boolean;
   onToggleSaved: () => void;
   onCheckLabel?: () => void;
@@ -34,7 +38,7 @@ export default function ResultCard({
     `https://world.openfoodfacts.org/product/${result.barcode}` : undefined;
 
   return (
-    <div className="mx-4 mb-4 animate-fade-up overflow-hidden rounded-3xl border-[1.5px] border-glutify-line">
+    <div className="mx-4 mb-4 motion-safe:animate-fade-up overflow-hidden rounded-3xl border-[1.5px] border-glutify-line">
       {isSample && <p className="bg-glutify-panel px-5 py-2 text-xs font-semibold text-glutify-ink-dim">Sample label · Not a real product</p>}
       <div className={`flex items-center gap-3.5 px-[21px] py-[19px] ${style.bg}`}>
         <div className="w-[60px] flex-shrink-0">
@@ -128,8 +132,9 @@ export default function ResultCard({
             Check the actual ingredient label
           </button>
         )}
+        {historyError && <p role="alert" className="mt-3 rounded-xl bg-glutify-warn-bg p-3 text-xs font-semibold text-[#855500]">{historyError}</p>}
         <button
-          disabled={isSample || result.verdict === "unknown"}
+          disabled={isSample || result.verdict === "unknown" || !canSave}
           onClick={onToggleSaved}
           className={`mt-3.5 w-full rounded-full border-[1.5px] py-2.5 text-[13px] font-bold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
             saved
@@ -137,7 +142,7 @@ export default function ResultCard({
               : "border-glutify-line bg-transparent text-glutify-ink hover:border-glutify-lime-deep"
           }`}
         >
-          {isSample ? "Sample checks are not saved" : result.verdict === "unknown" ? "Insufficient data to save a result" : saved ? "★ Saved to my list" : "☆ Save to my list"}
+          {isSample ? "Sample checks are not saved" : result.verdict === "unknown" ? "Insufficient data to save a result" : !canSave ? "History unavailable" : saved ? "★ Saved to my list" : "☆ Save to my list"}
         </button>
       </div>
     </div>

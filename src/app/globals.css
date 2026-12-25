@@ -16,7 +16,7 @@ body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 }
 
-:where(button, a, input, textarea, summary):focus-visible {
+:where(button, a, input, textarea, select, summary):focus-visible {
   outline: 3px solid #657b08;
   outline-offset: 3px;
 }

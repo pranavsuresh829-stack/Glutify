@@ -1,34 +1,39 @@
 import type { CheckResult } from "./types";
 import { trustedOffImage } from "./productImage";
-import { analyzeIngredients, buildResult, looksLikeIngredientText } from "./glutenCheck";
-import { BARCODE_PATTERN, hasValidChecksum } from "./barcodeScan";
+import { analyzeIngredients, buildResult, looksLikeIngredientText, MAX_INGREDIENT_CHARS } from "./glutenCheck";
+import { BARCODE_PATTERN, hasValidChecksum, canonicalGtin } from "./barcodeScan";
 
-interface OffProduct {
-  product_name?: string;
-  ingredients_text?: string;
-  ingredients_text_en?: string;
-  ingredients_text_fr?: string;
-  allergens_tags?: string[];
-  traces_tags?: string[];
-  lang?: string;
-  brands?: string;
-  last_modified_t?: number;
-  image_front_small_url?: string;
-  image_front_url?: string;
-}
-interface OffResponse { status: number; product?: OffProduct }
+type OffProduct = Record<string, unknown>;
 export interface LookupOutcome { result: CheckResult | null; statusMessage: string }
 
-function tagText(tags: string[] | undefined): string {
-  return (Array.isArray(tags) ? tags : []).filter(t => typeof t === "string")
-    .map(t => t.replace(/^[a-z]{2}:/i, "").replace(/-/g, " ")).join(", ");
+function cleanText(value: unknown, limit = 200): string {
+  return typeof value === "string" ? value.trim().slice(0, limit) : "";
+}
+function record(value: unknown): value is OffProduct {
+  return Boolean(value && typeof value === "object" && !Array.isArray(value));
+}
+function tagText(tags: unknown): string {
+  return (Array.isArray(tags) ? tags : []).filter((t): t is string => typeof t === "string")
+    .slice(0, 200).map(t => t.slice(0, 100).replace(/^[a-z]{2}:/i, "").replace(/-/g, " ")).join(", ");
+}
+
+/** The OFF API normalizes leading zeroes. Require every supplied product identifier to match. */
+export function matchesOffBarcode(data: OffProduct, code: string): boolean {
+  const product = data.product;
+  if (!record(product)) return false;
+  const expected = canonicalGtin(code);
+  const supplied = [data.code, product.code].filter(value => value !== undefined && value !== null);
+  return Boolean(expected && supplied.length && supplied.every(value => canonicalGtin(value) === expected));
 }
 
 export function interpretProduct(product: OffProduct, code: string): CheckResult {
+  const rawFields = [product.ingredients_text_en, product.ingredients_text_fr, product.ingredients_text];
+  const tooLong = rawFields.some(t => typeof t === "string" && t.length > MAX_INGREDIENT_CHARS);
   const localTexts = [product.ingredients_text_en, product.ingredients_text_fr]
-    .filter((t): t is string => typeof t === "string" && Boolean(t.trim()));
-  const generic = typeof product.ingredients_text === "string" ? product.ingredients_text.trim() : "";
-  const rawText = [...new Set([...localTexts, generic].filter(Boolean))].join("\n");
+    .filter((t): t is string => typeof t === "string" && Boolean(t.trim())).map(t => t.trim().slice(0, MAX_INGREDIENT_CHARS));
+  const generic = cleanText(product.ingredients_text, MAX_INGREDIENT_CHARS);
+  const combined = [...new Set([...localTexts, generic].filter(Boolean))].join("\n");
+  const rawText = combined.slice(0, MAX_INGREDIENT_CHARS);
   const allergens = tagText(product.allergens_tags);
   const traces = tagText(product.traces_tags);
   const found = analyzeIngredients([rawText, allergens].filter(Boolean).join("\nContains: "));
@@ -38,17 +43,21 @@ export function interpretProduct(product: OffProduct, code: string): CheckResult
       .map(term => "Database precaution: " + term));
     found.trace = [...new Set(found.trace)];
   }
-  // A product title, blank ingredient data, or allergen fields alone cannot
-  // support a negative result. Require plausible English/French text.
-  const languageKnown = localTexts.length > 0 || ["en", "fr"].includes(product.lang || "");
-  const completeEnough = languageKnown && (localTexts.length ? localTexts : [generic])
-    .some(looksLikeIngredientText);
+  const languageKnown = localTexts.length > 0 || ["en", "fr"].includes(cleanText(product.lang, 10));
+  // Reject malformed provider fields and overly long/truncated data for a no-match result.
+  const malformed = rawFields.some(t => t !== undefined && t !== null && typeof t !== "string")
+    || [product.allergens_tags, product.traces_tags].some(t => t !== undefined && t !== null &&
+      (!Array.isArray(t) || t.length > 200 || t.some(v => typeof v !== "string" || v.length > 100)));
+  const incomplete = tooLong || combined.length > MAX_INGREDIENT_CHARS || malformed;
+  const completeEnough = !incomplete && languageKnown && (localTexts.length ? localTexts : [generic]).some(looksLikeIngredientText);
+  const updated = product.last_modified_t;
   return buildResult(found, {
-    productName: product.product_name || code, rawText, source: "Open Food Facts",
-    barcode: code, brand: product.brands,
-    recordUpdatedAt: product.last_modified_t,
+    productName: cleanText(product.product_name) || code, rawText, source: "Open Food Facts",
+    barcode: code, brand: cleanText(product.brands),
+    recordUpdatedAt: typeof updated === "number" && Number.isFinite(updated) && updated > 0 && updated <= 253402300799 ? updated : undefined,
     productImage: trustedOffImage(product.image_front_small_url, code) ?? trustedOffImage(product.image_front_url, code),
     incomplete: !completeEnough,
+    ...(incomplete ? { sourceNote: "The database record contains incomplete, invalid or oversized fields. Check the full physical label." } : {}),
   });
 }
 
@@ -61,7 +70,7 @@ async function lookupOpenFoodFacts(code: string, signal?: AbortSignal): Promise<
   if (signal?.aborted) controller.abort();
   signal?.addEventListener("abort", cancel, { once: true });
   const timeout = setTimeout(cancel, 8000);
-  const fields = "product_name,ingredients_text,ingredients_text_en,ingredients_text_fr,allergens_tags,traces_tags,lang,brands,last_modified_t,image_front_small_url,image_front_url";
+  const fields = "code,product_name,ingredients_text,ingredients_text_en,ingredients_text_fr,allergens_tags,traces_tags,lang,brands,last_modified_t,image_front_small_url,image_front_url";
   try {
     const res = await fetch(
       `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=${fields}`,
@@ -75,12 +84,16 @@ async function lookupOpenFoodFacts(code: string, signal?: AbortSignal): Promise<
       result: null,
       statusMessage: "Database lookup failed. Try again or use the Photo or Text tab.",
     };
-    const data: OffResponse = await res.json();
-    if (data.status !== 1 || !data.product) return {
-      result: null,
-      statusMessage: "Product not found. Use the Photo or Text tab to check the physical ingredient label.",
+    const data: unknown = await res.json();
+    if (record(data) && data.status === 0) return {
+      result: null, statusMessage: "Product not found. Use the Photo or Text tab to check the physical ingredient label.",
     };
-    return { result: interpretProduct(data.product, code), statusMessage: "" };
+    if (!record(data) || data.status !== 1 || !record(data.product) || !matchesOffBarcode(data, code)) return {
+      result: null,
+      statusMessage: "Database returned an invalid or mismatched product record. Check the physical label with Photo or Text.",
+    };
+    const result = interpretProduct(data.product, code);
+    return { result, statusMessage: result.verdict === "unknown" ? "Product found, but there isn't enough ingredient information. Check the physical label." : "" };
   } catch {
     return {
       result: null,
@@ -112,12 +125,17 @@ export async function lookupBarcode(
   try {
     const response = await fetch(`/api/usda?barcode=${encodeURIComponent(code)}`, { signal: controller.signal });
     if (response.status === 429) return { result: primary.result, statusMessage: "Additional database is busy. Try later or check the physical label with Photo or Text." };
-    if (!response.ok) return primary.result ? primary : {
-      result: null, statusMessage: "No complete product record available. Check the physical label with Photo or Text.",
+    if (!response.ok) return {
+      result: primary.result,
+      statusMessage: "Additional database unavailable. Check the physical label with Photo or Text.",
     };
     const data = await response.json() as { status?: string; result?: CheckResult };
-    if (data.status === "found" && data.result?.source === "USDA FoodData Central" && data.result.barcode === code) {
-      return { result: data.result, statusMessage: "" };
+    if (data?.status === "found" && data.result?.source === "USDA FoodData Central" && data.result.barcode === code &&
+        ["bad", "warn", "unknown"].includes(data.result.verdict) &&
+        typeof data.result.title === "string" && typeof data.result.subtitle === "string" &&
+        Array.isArray(data.result.flags) && data.result.flags.every(flag => flag && typeof flag.label === "string" && ["definite", "check", "trace"].includes(flag.tag)) &&
+        [data.result.productName, data.result.brand, data.result.rawText, data.result.sourceNote, data.result.recordMarket].every(value => value === undefined || typeof value === "string")) {
+      return { result: data.result, statusMessage: data.result.verdict === "unknown" ? "Product found, but there isn't enough ingredient information. Check the physical label." : "" };
     }
     if (data.status === "not-found" && !primary.result && primary.statusMessage.startsWith("Product not found")) {
       return { result: null, statusMessage: "Product not found in either database. Check the physical label with Photo or Text." };
