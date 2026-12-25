@@ -1,8 +1,14 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { publicPage, SOCIAL_IMAGE } from "../../lib/site";
 
 export const metadata: Metadata = {
   title: "Privacy Policy | Glutify",
+  description: "How Glutify processes label checks, bookmarks, analytics and feedback.",
+  alternates: { canonical: publicPage("/privacy") },
+  robots: { index: false, follow: false },
+  openGraph: { title: "Glutify Privacy Policy", description: "How Glutify handles data.", url: publicPage("/privacy"), siteName: "Glutify", type: "website", images: [SOCIAL_IMAGE] },
+  twitter: { card: "summary_large_image", title: "Glutify Privacy Policy", description: "How Glutify handles data.", images: [SOCIAL_IMAGE] },
 };
 
 export default function PrivacyPage() {
@@ -87,10 +93,10 @@ export default function PrivacyPage() {
           <section>
             <h2 className="font-display mb-2 text-base font-bold">Feedback form</h2>
             <p className="text-glutify-ink-dim">
-              If you send feedback, your message and any name or email you choose to provide are sent
+              If you send feedback, your selected category, message, and email (only if you choose to provide one) are sent
               via Web3Forms to the developer&apos;s inbox, so we can read and, if you left an email,
               reply to it. That&apos;s the only reason we&apos;d have your email: you gave it to us on
-              purpose. We don&apos;t add it to any list or use it for anything else.
+              purpose. We don&apos;t add it to any list or use it for anything else. No scan result, history, barcode, photo, or bookmark is automatically included with feedback. Web3Forms processes the submission and ordinary network metadata under its own privacy policy. There is no sign-in, and feedback can be submitted without supplying an email.
             </p>
           </section>
 
@@ -100,7 +106,7 @@ export default function PrivacyPage() {
               We use Vercel Web Analytics to measure page views, estimated visitors, referral
               sources, general geographic region and browser/device categories. Vercel does not use
               analytics cookies; it estimates unique visitors using a request-derived identifier
-              that resets daily. Only public page views are sent, with query strings and fragments
+              that resets daily. Only public page views (home, About, and Privacy) are sent, with query strings and fragments
               stripped. We do not send barcode numbers, ingredient text, photos, scan results, saved
               items, restaurant bookmarks or health information to analytics. Glutify honors
               browser Do Not Track and Global Privacy Control signals for analytics events.
@@ -122,14 +128,8 @@ export default function PrivacyPage() {
           <section>
             <h2 className="font-display mb-2 text-base font-bold">Contact</h2>
             <p className="text-glutify-ink-dim">
-              Questions about this policy: reach out through the feedback form in the app, or email{" "}
-              <a
-                href="mailto:pranavsuri829@gmail.com"
-                className="underline decoration-1 underline-offset-2 hover:text-glutify-ink-dim"
-              >
-                pranavsuri829@gmail.com
-              </a>
-              .
+              Questions about this policy? Reach out through the feedback form on the
+              <Link href="/" className="ml-1 underline decoration-1 underline-offset-2">Glutify home page</Link>.
             </p>
           </section>
         </div>

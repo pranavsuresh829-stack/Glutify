@@ -6,7 +6,7 @@ export function scrubAnalyticsEvent(event: BeforeSendEvent): BeforeSendEvent | n
   try {
     const url = new URL(event.url);
     if (!["http:", "https:"].includes(url.protocol)) return null;
-    if (!["/", "/privacy", "/privacy/"].includes(url.pathname)) return null;
+    if (!["/", "/about", "/about/", "/privacy", "/privacy/"].includes(url.pathname)) return null;
     url.search = "";
     url.hash = "";
     url.username = "";

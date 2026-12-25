@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import "./globals.css";
 import SiteAnalytics from "../components/SiteAnalytics";
+import { deploymentMetadata, PUBLIC_URL, SITE_TITLE, SITE_DESCRIPTION } from "../lib/site";
 
 const display = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -15,14 +16,14 @@ const body = Inter({
   variable: "--font-body",
 });
 
-const TITLE = "Glutify: Gluten label checks, made simpler";
-const DESCRIPTION =
-  "Scan barcodes, photograph labels or paste ingredients to review potential gluten sources. Browse Canadian food recall notices.";
+const { indexable, base } = deploymentMetadata(process.env.VERCEL_ENV, process.env.VERCEL_URL);
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://glutify.vercel.app"),
-  title: TITLE,
-  description: DESCRIPTION,
+  metadataBase: base,
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: PUBLIC_URL },
+  robots: { index: indexable, follow: indexable },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
@@ -30,15 +31,17 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   openGraph: {
-    title: TITLE,
-    description: DESCRIPTION,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
     siteName: "Glutify",
+    url: PUBLIC_URL,
+    locale: "en_CA",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: TITLE,
-    description: DESCRIPTION,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
   },
 };
 

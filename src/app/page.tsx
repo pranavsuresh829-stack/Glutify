@@ -5,6 +5,8 @@ import Link from "next/link";
 import { ScanBarcode, Camera, AlignLeft, Bell, BookOpen, MapPin, History, Share2, ArrowRight, ShieldCheck, Smartphone, HelpCircle } from "lucide-react";
 import ConsentModal from "../components/ConsentModal";
 import FeedbackModal from "../components/FeedbackModal";
+import ShareModal from "../components/ShareModal";
+import type { FeedbackCategory } from "../lib/feedback";
 import ResultCard from "../components/ResultCard";
 import BarcodeTab from "../components/BarcodeTab";
 import PhotoLabelTab from "../components/PhotoLabelTab";
@@ -31,7 +33,6 @@ const DESTINATIONS = [
   { id: "history", label: "History", icon: History },
   { id: "guide", label: "Guide", icon: BookOpen },
 ] as const;
-const PUBLIC_URL = "https://glutify.vercel.app/";
 
 function subscribeToStorage(onChange: () => void) {
   window.addEventListener("storage", onChange);
@@ -50,29 +51,14 @@ export default function GlutifyPage() {
   const [exampleVersion, setExampleVersion] = useState(0);
   const [sampleResult, setSampleResult] = useState(false);
   const isScan = activeTab === "barcode" || activeTab === "photo" || activeTab === "text";
-  const [showFeedback, setShowFeedback] = useState(false);
-  const [shareStatus, setShareStatus] = useState("");
+  const [feedback, setFeedback] = useState<FeedbackCategory | null>(null);
+  const [showShare, setShowShare] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
   const scannerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (result) resultRef.current?.scrollIntoView({ block: "start", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [result]);
-
-  async function shareGlutify() {
-    setShareStatus("");
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: "Glutify", text: "Check ingredient labels and browse Canadian food recalls.", url: PUBLIC_URL });
-        return;
-      }
-      await navigator.clipboard.writeText(PUBLIC_URL);
-      setShareStatus("Public Glutify link copied!");
-    } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") return;
-      setShareStatus("Share this link: " + PUBLIC_URL);
-    }
-  }
 
   function resetResult() {
     setResult(null);
@@ -116,7 +102,8 @@ export default function GlutifyPage() {
           onClose={() => setShowHelp(false)}
         />
       )}
-      {showFeedback && <FeedbackModal onClose={() => setShowFeedback(false)} />}
+      {feedback && <FeedbackModal initialCategory={feedback} onClose={() => setFeedback(null)} />}
+      {showShare && <ShareModal onClose={() => setShowShare(false)} />}
 
       <main className="glutify-main mx-auto max-w-[760px] sm:px-6">
         <header className="glutify-header flex items-center justify-between gap-2 px-4 pb-3 pt-4 sm:pt-6">
@@ -127,12 +114,11 @@ export default function GlutifyPage() {
             <button aria-label="How it works" onClick={() => setShowHelp(true)} className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-glutify-ink-dim hover:bg-glutify-panel-2 hover:text-glutify-ink">
               <HelpCircle size={21} strokeWidth={1.8} aria-hidden="true" />
             </button>
-            <button onClick={shareGlutify} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-glutify-line bg-white px-3.5 text-[13px] font-bold hover:border-glutify-ink">
+            <button onClick={() => setShowShare(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-glutify-line bg-white px-3.5 text-[13px] font-bold hover:border-glutify-ink">
               <Share2 size={16} aria-hidden="true" /> Share
             </button>
           </div>
         </header>
-        {shareStatus && <p role="status" className="mx-4 mb-2 break-all text-xs font-medium text-glutify-ink-dim">{shareStatus}</p>}
 
         <nav aria-label="Main navigation" className="glutify-nav z-30 border-glutify-line bg-glutify-panel sm:mx-4 sm:mb-5 sm:rounded-2xl sm:border sm:p-1.5">
           <div className="mx-auto grid max-w-[680px] grid-cols-5 gap-0.5 sm:gap-1">
@@ -187,6 +173,7 @@ export default function GlutifyPage() {
         {result && (
           <div ref={resultRef} className="mt-4 scroll-mt-4" role="region" aria-label="Ingredient check result" aria-live="polite">
             <ResultCard result={result} isSample={sampleResult} saved={saved} onToggleSaved={handleToggleSaved} onCheckLabel={() => { selectTab("photo"); scannerRef.current?.scrollIntoView({ block: "start" }); }} />
+            {!sampleResult && <button type="button" onClick={() => setFeedback("ingredient")} className="mx-4 mb-2 flex min-h-11 items-center text-xs font-semibold text-glutify-ink-dim underline underline-offset-4 hover:text-glutify-ink">Report an issue with this result</button>}
           </div>
         )}
 
@@ -220,7 +207,8 @@ export default function GlutifyPage() {
         </div>
 
         <footer className="mx-4 mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-bold text-glutify-ink-dim">
-          <button type="button" onClick={() => setShowFeedback(true)} className="min-h-11 underline underline-offset-4 hover:text-glutify-ink">Send feedback</button>
+          <button type="button" onClick={() => setFeedback("other")} className="min-h-11 underline underline-offset-4 hover:text-glutify-ink">Send feedback</button>
+          <Link href="/about" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-glutify-ink">About Glutify</Link>
           <Link href="/privacy" className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-glutify-ink">Privacy Policy</Link>
         </footer>
       </main>
