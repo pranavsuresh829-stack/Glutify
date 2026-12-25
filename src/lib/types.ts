@@ -37,10 +37,14 @@ export interface ScanHistoryEntry {
   version?: number;
 }
 
-export interface SafeSpot {
+export type SpotStatus = "unspecified" | "planned" | "visited";
+
+export interface FoodSpot {
   id: string;
   name: string;
   city: string;
   note: string;
   addedAt: number;
+  updatedAt: number;
+  status: SpotStatus;
 }

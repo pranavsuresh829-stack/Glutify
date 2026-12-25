@@ -204,7 +204,7 @@ export default function GlutifyPage() {
             </button>
           </div>
         )}
-        <p className="mx-4 mb-4 flex items-start gap-2 text-xs leading-relaxed text-glutify-ink-dim"><ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden="true" /><span>Checks flag possible gluten sources. Always verify the full package label; Glutify cannot determine food safety or cross-contact.</span></p>
+        {isScan && <p className="mx-4 mb-4 flex items-start gap-2 text-xs leading-relaxed text-glutify-ink-dim"><ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden="true" /><span>Checks flag possible gluten sources. Always verify the full package label; Glutify cannot determine food safety or cross-contact.</span></p>}
         <details className="mx-4 mb-5 rounded-2xl border border-glutify-line bg-white p-3.5 text-sm">
           <summary className="cursor-pointer font-bold"><Smartphone size={17} className="mr-2 inline" aria-hidden="true" /> Add Glutify to your phone</summary>
           <p className="mt-2 text-xs leading-relaxed text-glutify-ink-dim">On iPhone, open Glutify in Safari, tap Share, then Add to Home Screen. On Android, open your browser menu and choose Add to Home screen or Install app if available. Internet access is required for barcode and recall lookups.</p>

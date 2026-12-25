@@ -14,7 +14,7 @@ export default function PrivacyPage() {
         </Link>
 
         <h1 className="font-display mt-4 text-[28px] font-extrabold tracking-tight">Privacy Policy</h1>
-        <p className="mt-1 text-[12.5px] text-glutify-ink-dim">Last updated: December 23, 2026</p>
+        <p className="mt-1 text-[12.5px] text-glutify-ink-dim">Last updated: December 25, 2026</p>
 
         <div className="mt-6 space-y-6 text-[13.5px] leading-relaxed text-glutify-ink">
           <section>
@@ -23,7 +23,7 @@ export default function PrivacyPage() {
               Glutify does not have user accounts, does not run ad tracking, and does not have a
               server database of user profiles. Your scan history and food bookmarks stay on your own device. The only
               things that leave your device are: what you type into the feedback form, the barcode
-              number when you look up a product, privacy-conscious website analytics (details below), and requests to download the software that powers label reading and publicly available product photos. Your photos themselves are
+              number when you look up a product, privacy-conscious website analytics (details below), requests to download the software that powers label reading and publicly available product photos, and search terms when you choose to open an external dining map (details below). Your photos themselves are
               never uploaded anywhere.
             </p>
           </section>
@@ -32,8 +32,7 @@ export default function PrivacyPage() {
             <h2 className="font-display mb-2 text-base font-bold">What&apos;s stored on your device</h2>
             <p className="text-glutify-ink-dim">
               Your scan history, saved items, food bookmarks, and whether you&apos;ve acknowledged the
-              disclaimer are all stored in your browser&apos;s local storage. This data never leaves
-              your device and is not visible to us. Clearing your browser data or uninstalling the app
+              disclaimer are all stored in your browser&apos;s local storage. This data is not uploaded to Glutify or visible to us. If you choose to open a map for a saved spot, only its place name and city are included in that external search. Clearing your browser data or uninstalling the app
               deletes it permanently.
             </p>
           </section>
@@ -74,6 +73,18 @@ export default function PrivacyPage() {
           </section>
 
           <section>
+            <h2 className="font-display mb-2 text-base font-bold">Spots and external dining searches</h2>
+            <p className="text-glutify-ink-dim">
+              Spots stores your bookmarks, visit status and private notes locally. We do not request
+              your precise location or upload your list. When you choose to open Google Maps, the
+              search sends either your entered city and selected place category or the saved place name
+              and city to Google. Private notes and visit status are not included. External dining
+              links are governed by their providers&apos; privacy policies. Browsing or typing in Spots
+              does not make a map request.
+            </p>
+          </section>
+
+          <section>
             <h2 className="font-display mb-2 text-base font-bold">Feedback form</h2>
             <p className="text-glutify-ink-dim">
               If you send feedback, your message and any name or email you choose to provide are sent
@@ -104,7 +115,7 @@ export default function PrivacyPage() {
             <h2 className="font-display mb-2 text-base font-bold">Changes</h2>
             <p className="text-glutify-ink-dim">
               If Glutify adds features that change what data is collected (for example, a shared
-              database for Safe Spots), this page will be updated first.
+              database for Spots), this page will be updated first.
             </p>
           </section>
 

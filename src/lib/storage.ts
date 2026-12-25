@@ -1,7 +1,6 @@
-import { CheckResult, SafeSpot, ScanHistoryEntry } from "./types";
+import { CheckResult, ScanHistoryEntry } from "./types";
 
 const HISTORY_KEY = "glutify_history";
-const SPOTS_KEY = "glutify:spots";
 const CONSENT_KEY = "glutify_consent_v2";
 
 function read<T>(key: string, fallback: T): T {
@@ -73,17 +72,6 @@ export const VERDICT_LABEL: Record<ScanHistoryEntry["verdict"], string> = {
   warn: "Check closer",
   bad: "Source detected",
 };
-
-export function getSafeSpots(): SafeSpot[] {
-  return read<SafeSpot[]>(SPOTS_KEY, []);
-}
-
-export function addSafeSpot(name: string, city: string, note: string): SafeSpot[] {
-  const spot: SafeSpot = { id: makeId(), name, city, note, addedAt: Date.now() };
-  const spots = [spot, ...getSafeSpots()].sort((a, b) => b.addedAt - a.addedAt);
-  write(SPOTS_KEY, spots);
-  return spots;
-}
 
 export function hasAckedConsent(): boolean {
   return read<boolean>(CONSENT_KEY, false);
