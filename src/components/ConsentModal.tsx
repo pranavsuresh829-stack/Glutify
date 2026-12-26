@@ -1,29 +1,55 @@
 "use client";
 
+import { useEffect, useRef } from "react";
+import { ScanBarcode, Camera, AlignLeft, ShieldCheck, X } from "lucide-react";
 import { MiniMascot } from "./Mascot";
 
-export default function ConsentModal({ onAck }: { onAck: () => void }) {
+const METHODS = [
+  { icon: ScanBarcode, title: "Scan a barcode", text: "Look up a packaged product." },
+  { icon: Camera, title: "Photograph a label", text: "Review extracted ingredient text on your device." },
+  { icon: AlignLeft, title: "Paste ingredients", text: "Check the full list and allergen statements." },
+];
+
+export default function ConsentModal({ required, onAck, onClose }: {
+  required: boolean;
+  onAck: (example?: boolean) => void;
+  onClose: () => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    dialog?.querySelector<HTMLElement>("#consent-title")?.focus({ preventScroll: true });
+    if (dialog) dialog.scrollTop = 0;
+    return () => dialog?.close();
+  }, []);
+
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-glutify-ink/55 p-5">
-      <div className="w-full max-w-[400px] animate-fade-up rounded-3xl bg-glutify-panel px-6 py-7 text-center">
-        <div className="mb-3 flex justify-center">
-          <MiniMascot size={56} mood="safe" />
+    <dialog ref={dialogRef} aria-labelledby="consent-title" onCancel={event => { event.preventDefault(); if (!required) onClose(); }} className="m-auto max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-[440px] overflow-auto rounded-[25px] bg-glutify-panel text-glutify-ink backdrop:bg-glutify-ink/55">
+      <div className="p-4 min-[360px]:p-6">
+        <div className="mb-3 flex items-center gap-3 sm:mb-4">
+          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-glutify-lime-soft"><MiniMascot size={50} mood="idle" /></div>
+          <div className="min-w-0 flex-1">
+            <h2 id="consent-title" tabIndex={-1} className="focus:outline-none font-display text-[21px] min-[360px]:text-[23px] font-extrabold leading-tight tracking-tight">{required ? "Welcome to Glutify" : "How Glutify works"}</h2>
+            <p className="mt-1 text-xs text-glutify-ink-dim">Free to use. No account needed.</p>
+          </div>
+          {!required && <button type="button" onClick={onClose} aria-label="Close help" className="flex min-h-11 min-w-11 items-center justify-center rounded-full hover:bg-glutify-panel-2"><X size={19} aria-hidden="true" /></button>}
         </div>
-        <h3 className="font-display mb-2.5 text-xl font-extrabold">Before you start</h3>
-        <p className="mb-3 text-[13px] leading-relaxed text-glutify-ink-dim">
-          Glutify screens ingredient text for potential gluten sources. A result with no matching terms is not proof that a product is gluten-free. Database records and photo recognition can be incomplete or wrong.
-        </p>
-        <p className="mb-3 text-[13px] font-semibold leading-relaxed text-glutify-ink">
-          Always read the real label and, if you have celiac disease or an allergy, follow your
-          doctor&apos;s guidance. You use Glutify at your own risk.
-        </p>
-        <button
-          onClick={onAck}
-          className="mt-1.5 w-full rounded-full bg-glutify-ink py-4 text-[14.5px] font-extrabold tracking-tight text-glutify-lime transition active:scale-[0.98]"
-        >
-          I understand
-        </button>
+        <div className="space-y-2.5 border-y border-glutify-line py-3 min-[360px]:space-y-3 min-[360px]:py-4">
+          {METHODS.map(m => (
+            <div key={m.title} className="flex items-start gap-3">
+              <m.icon size={21} strokeWidth={1.8} aria-hidden="true" className="mt-0.5 shrink-0 text-[#687e00]" />
+              <div><p className="text-sm font-bold">{m.title}</p><p className="mt-0.5 text-xs leading-relaxed text-glutify-ink-dim">{m.text}</p></div>
+            </div>
+          ))}
+        </div>
+        <div className="mt-3 rounded-xl bg-glutify-panel-2 p-3 text-xs leading-relaxed min-[360px]:mt-4">
+          <p className="mb-1.5 flex items-center gap-2 font-bold"><ShieldCheck size={17} aria-hidden="true" className="shrink-0" /> Always check the real label.</p>
+          <p>Glutify flags possible gluten sources, not food safety. Database and photo recognition errors are possible. Results cannot guarantee gluten-free status or detect cross-contact. Follow qualified medical guidance for celiac disease or allergies.</p>
+        </div>
+        <button onClick={() => onAck()} className="mt-3 min-h-[50px] min-[360px]:mt-4 w-full rounded-xl bg-glutify-ink px-4 py-3 text-sm font-extrabold text-glutify-lime hover:bg-[#29291b]">{required ? "I understand" : "Back to Glutify"}</button>
+        <button onClick={() => onAck(true)} className="mt-1.5 min-h-11 w-full rounded-xl px-2 text-xs font-bold underline underline-offset-4">{required ? "I understand — try a sample label" : "Try a sample label"}</button>
       </div>
-    </div>
+    </dialog>
   );
 }

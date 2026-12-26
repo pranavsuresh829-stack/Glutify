@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import "./globals.css";
+import SiteAnalytics from "../components/SiteAnalytics";
+import { deploymentMetadata, PUBLIC_URL, SITE_TITLE, SITE_DESCRIPTION } from "../lib/site";
 
 const display = Bricolage_Grotesque({
   subsets: ["latin"],
@@ -14,37 +16,40 @@ const body = Inter({
   variable: "--font-body",
 });
 
-const TITLE = "Glutify: Gluten label checks, made simpler";
-const DESCRIPTION =
-  "Scan a barcode, snap the label, or paste the ingredients. Review potential gluten sources in the available ingredient text.";
+const { indexable, base } = deploymentMetadata(process.env.VERCEL_ENV, process.env.VERCEL_URL);
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://glutify.vercel.app"),
-  title: TITLE,
-  description: DESCRIPTION,
+  metadataBase: base,
+  title: SITE_TITLE,
+  description: SITE_DESCRIPTION,
+  alternates: { canonical: PUBLIC_URL },
+  robots: { index: indexable, follow: indexable },
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     title: "Glutify",
-    statusBarStyle: "black-translucent",
+    statusBarStyle: "default",
   },
   openGraph: {
-    title: TITLE,
-    description: DESCRIPTION,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
     siteName: "Glutify",
+    url: PUBLIC_URL,
+    locale: "en_CA",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: TITLE,
-    description: DESCRIPTION,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#131309",
+  themeColor: "#faf9f4",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -56,12 +61,7 @@ export default function RootLayout({
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body className="font-body bg-glutify-bg text-glutify-ink antialiased">
         {children}
-        <script
-          defer
-          type="module"
-          src="https://static.cloudflareinsights.com/beacon.min.js"
-          data-cf-beacon='{"token": "1bf5ce98d8b2404394c28ed032fc4264"}'
-        />
+        <SiteAnalytics />
       </body>
     </html>
   );
