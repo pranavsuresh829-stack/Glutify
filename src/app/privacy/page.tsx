@@ -120,10 +120,10 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          {process.env.NEXT_PUBLIC_FEEDBACK_CAPTCHA === "1" && <section>
+          <section>
             <h2 className="font-display mb-2 text-base font-bold">Feedback spam prevention</h2>
             <p className="text-glutify-ink-dim">The feedback form loads hCaptcha only when opened to help block automated submissions. hCaptcha processes connection and interaction data for verification. See <a href="https://www.hcaptcha.com/privacy" target="_blank" rel="noreferrer" className="underline">its privacy policy</a>. Verification does not send your scan history or photos.</p>
-          </section>}
+          </section>
           <section>
             <h2 className="font-display mb-2 text-base font-bold">Changes</h2>
             <p className="text-glutify-ink-dim">

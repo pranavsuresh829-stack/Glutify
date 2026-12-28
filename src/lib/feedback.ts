@@ -1,5 +1,7 @@
-// Web3Forms documents this access key as a public form routing identifier, not a secret API key.
-const WEB3FORMS_ACCESS_KEY = "3dec7ef1-6a40-4f79-9066-f405ab304cc9";
+// Optional separate preview form; deliberately public routing identifier, not a credential.
+const formId = process.env.NEXT_PUBLIC_FEEDBACK_FORM_ID?.trim();
+const activeFormId = formId ?? "";
+export const feedbackConfigured = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(activeFormId);
 export const FEEDBACK_ENDPOINT = "https://api.web3forms.com/submit";
 export const FEEDBACK_CATEGORIES = {
   ingredient: "Incorrect ingredient flag",
@@ -14,6 +16,7 @@ export const EMAIL_LIMIT = 254;
 export type FeedbackDraft = { category: FeedbackCategory; message: string; email: string; captchaToken?: string };
 
 export function feedbackPayload(draft: FeedbackDraft, requireCaptcha = false): { ok: true; payload: Record<string, string> } | { ok: false; message: string } {
+  if (!feedbackConfigured) return { ok: false, message: "Feedback is temporarily unavailable." };
   if (!Object.prototype.hasOwnProperty.call(FEEDBACK_CATEGORIES, draft.category)) return { ok: false, message: "Choose a feedback category." };
   const message = draft.message.trim();
   const email = draft.email.trim();
@@ -25,7 +28,7 @@ export function feedbackPayload(draft: FeedbackDraft, requireCaptcha = false): {
   if (requireCaptcha && (!token || token.length > 8192 || /\s/.test(token))) return { ok: false, message: "Complete the spam verification before sending." };
   const category = FEEDBACK_CATEGORIES[draft.category];
   const payload: Record<string, string> = {
-    access_key: WEB3FORMS_ACCESS_KEY,
+    access_key: activeFormId,
     subject: "Glutify feedback — " + category,
     from_name: "Glutify app",
     category,
@@ -44,6 +47,7 @@ export async function submitFeedback(payload: Record<string, string>, request: t
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(12000),
+      redirect: "error",
     });
     if (!response.ok) return false;
     const data: unknown = await response.json();

@@ -4,9 +4,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import FeedbackCaptcha from "./FeedbackCaptcha";
 
-const CAPTCHA_ENABLED = process.env.NEXT_PUBLIC_FEEDBACK_CAPTCHA === "1";
 import { CheckCircle2, X } from "lucide-react";
-import { EMAIL_LIMIT, FEEDBACK_CATEGORIES, FEEDBACK_LIMIT, feedbackPayload, submitFeedback, type FeedbackCategory } from "../lib/feedback";
+import { EMAIL_LIMIT, FEEDBACK_CATEGORIES, FEEDBACK_LIMIT, feedbackConfigured, feedbackPayload, submitFeedback, type FeedbackCategory } from "../lib/feedback";
 
 export default function FeedbackModal({ onClose, initialCategory = "other" }: { onClose: () => void; initialCategory?: FeedbackCategory }) {
   const [category, setCategory] = useState<FeedbackCategory>(initialCategory);
@@ -30,7 +29,7 @@ export default function FeedbackModal({ onClose, initialCategory = "other" }: { 
     event.preventDefault();
     if (inFlight.current || sent) return;
     if (honeypot) { setError("Unable to send feedback. Please try again."); return; }
-    const result = feedbackPayload({ category, message, email, captchaToken }, CAPTCHA_ENABLED);
+    const result = feedbackPayload({ category, message, email, captchaToken }, true);
     if (!result.ok) { setError(result.message); return; }
     inFlight.current = true;
     setSending(true);
@@ -84,11 +83,11 @@ export default function FeedbackModal({ onClose, initialCategory = "other" }: { 
               </div>
               <label className="hidden" aria-hidden="true"><input type="checkbox" name="botcheck" checked={honeypot} onChange={e => setHoneypot(e.target.checked)} tabIndex={-1} autoComplete="off" /> Leave blank</label>
             </fieldset>
-            {CAPTCHA_ENABLED && <FeedbackCaptcha onToken={setCaptchaToken} resetCount={captchaReset} />}
+            {feedbackConfigured ? <FeedbackCaptcha onToken={setCaptchaToken} resetCount={captchaReset} /> : <p role="status" className="text-xs leading-relaxed text-glutify-ink-dim">Feedback is temporarily unavailable while we finish verification. Your draft stays here.</p>}
             <p className="text-xs leading-relaxed text-glutify-ink-dim">Only what you enter here is sent to our feedback service. Don&apos;t include medical or other sensitive information. <Link href="/privacy" className="font-semibold underline underline-offset-2">Privacy policy</Link>.</p>
             {error && <p role="alert" className="rounded-xl bg-glutify-warn-bg p-3 text-xs font-semibold text-[#855500]">{error}</p>}
             {sending && <p role="status" className="text-xs font-medium">Sending feedback…</p>}
-            <button type="submit" disabled={sending || message.trim().length < 5 || (CAPTCHA_ENABLED && !captchaToken)} className="min-h-11 w-full rounded-xl bg-glutify-ink px-4 py-3 text-sm font-bold text-glutify-lime disabled:cursor-not-allowed disabled:opacity-40">{sending ? "Sending…" : "Send feedback"}</button>
+            <button type="submit" disabled={!feedbackConfigured || sending || message.trim().length < 5 || !captchaToken} className="min-h-11 w-full rounded-xl bg-glutify-ink px-4 py-3 text-sm font-bold text-glutify-lime disabled:cursor-not-allowed disabled:opacity-40">{sending ? "Sending…" : "Send feedback"}</button>
           </form>
         )}
       </div>

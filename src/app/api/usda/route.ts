@@ -1,3 +1,4 @@
+import { boundedResponseText } from "../../../lib/boundedResponse";
 import { canonicalGtin, interpretUsdaSearch } from "../../../lib/usda";
 import { LocalUsdaBudget, quotaAvailable, quotaConfigured, reserveSharedQuota, trustedClientAddress } from "../../../lib/usdaQuota";
 import { reportOperationalEvent } from "../../../lib/monitoring";
@@ -42,7 +43,7 @@ async function fetchProduct(code: string, key: string, config: Parameters<typeof
     const remaining = response.headers.get("x-ratelimit-remaining");
     if (response.status === 429 || (remaining !== null && /^\d+$/.test(remaining) && Number(remaining) <= 100)) budget.pause(Date.now());
     if (!response.ok) return response.status === 429 ? busy : unavailable;
-    const data: unknown = await response.json();
+    const data: unknown = JSON.parse(await boundedResponseText(response, 2_000_000));
     if (!data || typeof data !== "object" || !("foods" in data) || !Array.isArray(data.foods)) return unavailable;
     const result = interpretUsdaSearch(data, code);
     const value: Cacheable = result ? { status: "found", result } : { status: "not-found" };

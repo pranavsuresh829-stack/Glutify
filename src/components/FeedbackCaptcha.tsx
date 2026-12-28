@@ -56,6 +56,7 @@ export default function FeedbackCaptcha({ onToken, resetCount }: { onToken: (tok
         callback: (token: string) => { if (active) onToken(token); },
         "expired-callback": () => { if (active) onToken(""); },
         "error-callback": () => { if (active) { onToken(""); setStatus("failed"); } },
+        "chalexpired-callback": () => { if (active) onToken(""); },
       });
       widget.current = { api, id };
       setStatus("ready");

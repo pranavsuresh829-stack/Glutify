@@ -1,3 +1,4 @@
+import { boundedResponseText } from "../../../lib/boundedResponse";
 import { mergeRecalls, parseRecallFeed, RECALL_FEEDS, type RecallTopic } from "../../../lib/recalls";
 
 import { reportOperationalEvent } from "../../../lib/monitoring";
@@ -8,9 +9,9 @@ export const maxDuration = 15;
 export async function GET() {
   const topics: RecallTopic[] = ["gluten", "wheat"];
   const feeds = await Promise.allSettled(topics.map(async topic => {
-    const response = await fetch(RECALL_FEEDS[topic], { signal: AbortSignal.timeout(6500), cache: "no-store" });
+    const response = await fetch(RECALL_FEEDS[topic], { signal: AbortSignal.timeout(6500), cache: "no-store", redirect: "error" });
     if (!response.ok) throw new Error("Feed unavailable");
-    const xml = await response.text();
+    const xml = await boundedResponseText(response, 1_000_000);
     return parseRecallFeed(xml, topic);
   }));
   const unavailable = topics.filter((_, index) => feeds[index].status === "rejected");

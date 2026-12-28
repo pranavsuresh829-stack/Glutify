@@ -4,7 +4,7 @@ import { documentCsp } from "./lib/securityHeaders";
 
 export function proxy(request: NextRequest) {
   const nonce = randomBytes(18).toString("base64");
-  const policy = documentCsp(nonce, process.env.NODE_ENV === "development", process.env.NEXT_PUBLIC_FEEDBACK_CAPTCHA === "1");
+  const policy = documentCsp(nonce, process.env.NODE_ENV === "development", true);
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("Content-Security-Policy", policy);
   requestHeaders.set("x-nonce", nonce);
@@ -14,4 +14,4 @@ export function proxy(request: NextRequest) {
   response.headers.set("Cache-Control", "private, no-store");
   return response;
 }
-export const config = { matcher: ["/", "/about", "/privacy"] };
+export const config = { matcher: ["/((?!api(?:/|$)|_next(?:/|$)|_vercel(?:/|$)|ocr(?:/|$)|manifest\\.json$|robots\\.txt$|sitemap\\.xml$|(?:apple-touch-icon|apple-icon|icon(?:-192|-512)?|opengraph-image)\\.png$|favicon\\.ico$).*)"] };
