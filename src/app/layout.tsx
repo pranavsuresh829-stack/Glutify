@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import "./globals.css";
 import SiteAnalytics from "../components/SiteAnalytics";
+import SiteSpeedInsights from "../components/SiteSpeedInsights";
 import { deploymentMetadata, PUBLIC_URL, SITE_TITLE, SITE_DESCRIPTION } from "../lib/site";
 
 const display = Bricolage_Grotesque({
@@ -64,6 +65,7 @@ export default async function RootLayout({
       <body className="font-body bg-glutify-bg text-glutify-ink antialiased">
         {children}
         <SiteAnalytics />
+        <SiteSpeedInsights />
       </body>
     </html>
   );

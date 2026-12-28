@@ -20,7 +20,7 @@ export default function PrivacyPage() {
         </Link>
 
         <h1 className="font-display mt-4 text-[28px] font-extrabold tracking-tight">Privacy Policy</h1>
-        <p className="mt-1 text-[12.5px] text-glutify-ink-dim">Last updated: December 26, 2026</p>
+        <p className="mt-1 text-[12.5px] text-glutify-ink-dim">Last updated: December 27, 2026</p>
 
         <div className="mt-6 space-y-6 text-[13.5px] leading-relaxed text-glutify-ink">
           <section>
@@ -111,6 +111,9 @@ export default function PrivacyPage() {
               items, restaurant bookmarks or health information to analytics. Glutify honors
               browser Do Not Track and Global Privacy Control signals for analytics events.
               We do not use advertising trackers. See <a href="https://vercel.com/docs/analytics/privacy-policy" target="_blank" rel="noreferrer" className="underline">Vercel&apos;s analytics privacy information</a>.
+            </p>
+            <p className="mt-3 text-glutify-ink-dim">
+              We also use Vercel Speed Insights on the home and About pages to sample page performance, such as loading and layout responsiveness, and browser, device and network categories. We sample 25% of page loads, strip URL query strings and fragments, honor Do Not Track and Global Privacy Control for these events, and do not send scan contents or custom events. Vercel uses a pseudonymous device identifier that rotates daily. See <a href="https://vercel.com/docs/speed-insights/privacy-policy" target="_blank" rel="noreferrer" className="underline">Vercel&apos;s Speed Insights privacy information</a>.
             </p>
             <p className="mt-3 text-glutify-ink-dim">
               Product photos, when available, are fetched directly from Open Food Facts’ image host. Its hosting provider may process ordinary request metadata; we do not send personal information or your photos to it.
