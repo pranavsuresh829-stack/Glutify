@@ -26,7 +26,7 @@ jobs:
           docker run --rm --network none \
             -v "${GITHUB_WORKSPACE}:/repo:ro" -v "$report_dir:/report" \
             ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
-            git --redact=100 --no-banner --log-opts=--all --report-format=json --report-path=/report/findings.json /repo || scan_status=$?
+            git --redact=100 --no-banner --log-opts=--all --gitleaks-ignore-path=/repo/.gitleaksignore --report-format=json --report-path=/report/findings.json /repo || scan_status=$?
           if test -f "$report_dir/findings.json"; then
             # Never publish the report or print Match, Secret, commit message or author.
             jq -c '.[] | {rule: .RuleID, file: .File, line: .StartLine, commit: .Commit}' "$report_dir/findings.json"
