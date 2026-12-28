@@ -11,9 +11,9 @@ export const FEEDBACK_CATEGORIES = {
 export type FeedbackCategory = keyof typeof FEEDBACK_CATEGORIES;
 export const FEEDBACK_LIMIT = 1500;
 export const EMAIL_LIMIT = 254;
-export type FeedbackDraft = { category: FeedbackCategory; message: string; email: string };
+export type FeedbackDraft = { category: FeedbackCategory; message: string; email: string; captchaToken?: string };
 
-export function feedbackPayload(draft: FeedbackDraft): { ok: true; payload: Record<string, string> } | { ok: false; message: string } {
+export function feedbackPayload(draft: FeedbackDraft, requireCaptcha = false): { ok: true; payload: Record<string, string> } | { ok: false; message: string } {
   if (!Object.prototype.hasOwnProperty.call(FEEDBACK_CATEGORIES, draft.category)) return { ok: false, message: "Choose a feedback category." };
   const message = draft.message.trim();
   const email = draft.email.trim();
@@ -21,6 +21,8 @@ export function feedbackPayload(draft: FeedbackDraft): { ok: true; payload: Reco
   if (email && (email.length > EMAIL_LIMIT || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) {
     return { ok: false, message: "Enter a valid email, or leave it blank." };
   }
+  const token = draft.captchaToken;
+  if (requireCaptcha && (!token || token.length > 8192 || /\s/.test(token))) return { ok: false, message: "Complete the spam verification before sending." };
   const category = FEEDBACK_CATEGORIES[draft.category];
   const payload: Record<string, string> = {
     access_key: WEB3FORMS_ACCESS_KEY,
@@ -31,6 +33,7 @@ export function feedbackPayload(draft: FeedbackDraft): { ok: true; payload: Reco
     botcheck: "",
   };
   if (email) { payload.email = email; payload.replyto = email; }
+  if (requireCaptcha && token) payload["h-captcha-response"] = token;
   return { ok: true, payload };
 }
 

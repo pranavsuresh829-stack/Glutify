@@ -20,7 +20,7 @@ export default function PrivacyPage() {
         </Link>
 
         <h1 className="font-display mt-4 text-[28px] font-extrabold tracking-tight">Privacy Policy</h1>
-        <p className="mt-1 text-[12.5px] text-glutify-ink-dim">Last updated: December 25, 2026</p>
+        <p className="mt-1 text-[12.5px] text-glutify-ink-dim">Last updated: December 26, 2026</p>
 
         <div className="mt-6 space-y-6 text-[13.5px] leading-relaxed text-glutify-ink">
           <section>
@@ -59,7 +59,7 @@ export default function PrivacyPage() {
               is sent to a Glutify server endpoint that queries USDA FoodData Central. The endpoint does not send
               your photo, ingredient text, scan history, or account information. The service and hosting providers
               may process standard network and request metadata. See the data providers&apos; privacy policies.
-              To conserve the USDA request allowance, the server may cache public barcode results. When shared quota protection is configured, a Redis service stores only anonymous aggregate request counters, not barcode numbers, IP addresses or scan history.
+              To conserve the USDA request allowance, the server may cache public barcode results. When shared quota protection is configured, a Redis service stores aggregate usage counters and short-lived, keyed network buckets (derived from the connection address and expiring after two minutes) to prevent abuse. Raw IP addresses, barcode numbers and scan history are not stored in those Redis counters.
               The Canadian recall feed is fetched through a Glutify server endpoint, without sending your
               barcode or personal scan history.
             </p>
@@ -117,6 +117,10 @@ export default function PrivacyPage() {
             </p>
           </section>
 
+          {process.env.NEXT_PUBLIC_FEEDBACK_CAPTCHA === "1" && <section>
+            <h2 className="font-display mb-2 text-base font-bold">Feedback spam prevention</h2>
+            <p className="text-glutify-ink-dim">The feedback form loads hCaptcha only when opened to help block automated submissions. hCaptcha processes connection and interaction data for verification. See <a href="https://www.hcaptcha.com/privacy" target="_blank" rel="noreferrer" className="underline">its privacy policy</a>. Verification does not send your scan history or photos.</p>
+          </section>}
           <section>
             <h2 className="font-display mb-2 text-base font-bold">Changes</h2>
             <p className="text-glutify-ink-dim">

@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { connection } from "next/server";
 import { Bricolage_Grotesque, Inter } from "next/font/google";
 import "./globals.css";
 import SiteAnalytics from "../components/SiteAnalytics";
@@ -52,11 +53,12 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  await connection(); // Render document scripts with the nonce for this request.
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body className="font-body bg-glutify-bg text-glutify-ink antialiased">

@@ -1,5 +1,5 @@
 import { canonicalGtin, interpretUsdaSearch } from "../../../lib/usda";
-import { LocalUsdaBudget, quotaAvailable, quotaConfigured, reserveSharedQuota } from "../../../lib/usdaQuota";
+import { LocalUsdaBudget, quotaAvailable, quotaConfigured, reserveSharedQuota, trustedClientAddress } from "../../../lib/usdaQuota";
 import type { CheckResult } from "../../../lib/types";
 
 export const dynamic = "force-dynamic";
@@ -23,9 +23,9 @@ function reply(value: Outcome) {
   return Response.json(value, { headers: { "Cache-Control": "public, max-age=0", "CDN-Cache-Control": `public, s-maxage=${ttl}` } });
 }
 
-async function fetchProduct(code: string, key: string, config: Parameters<typeof reserveSharedQuota>[0]): Promise<Outcome> {
+async function fetchProduct(code: string, key: string, config: Parameters<typeof reserveSharedQuota>[0], clientAddress?: string): Promise<Outcome> {
   if (!budget.reserve(Date.now(), quotaConfigured(config))) return busy;
-  const reservation = await reserveSharedQuota(config, Date.now());
+  const reservation = await reserveSharedQuota(config, Date.now(), fetch, clientAddress);
   if (reservation !== "allowed") return reservation === "limited" ? busy : unavailable;
   try {
     const url = new URL("https://api.nal.usda.gov/fdc/v1/foods/search");
@@ -74,7 +74,7 @@ export async function GET(request: Request) {
   const existing = pending.get(code);
   if (existing) return reply(await existing);
   if (pending.size >= MAX_CONCURRENT) return reply(busy);
-  const attempt = fetchProduct(code, key, config);
+  const attempt = fetchProduct(code, key, config, trustedClientAddress(request.headers, process.env.VERCEL === "1"));
   pending.set(code, attempt);
   try { return reply(await attempt); }
   finally { pending.delete(code); }
