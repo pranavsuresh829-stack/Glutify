@@ -1,5 +1,6 @@
 import { canonicalGtin, interpretUsdaSearch } from "../../../lib/usda";
 import { LocalUsdaBudget, quotaAvailable, quotaConfigured, reserveSharedQuota, trustedClientAddress } from "../../../lib/usdaQuota";
+import { reportOperationalEvent } from "../../../lib/monitoring";
 import type { CheckResult } from "../../../lib/types";
 
 export const dynamic = "force-dynamic";
@@ -16,9 +17,12 @@ const unavailable: Outcome = { status: "unavailable", http: 503 };
 const busy: Outcome = { status: "busy", http: 429 };
 
 function reply(value: Outcome) {
-  if ("http" in value) return Response.json({ status: value.status }, {
+  if ("http" in value) {
+    reportOperationalEvent(value.status === "busy" ? "usda_rate_limited" : "usda_unavailable");
+    return Response.json({ status: value.status }, {
     status: value.http, headers: { "Cache-Control": "no-store", ...(value.http === 429 ? { "Retry-After": "60" } : {}) },
-  });
+    });
+  }
   const ttl = value.status === "found" ? 3600 : 300;
   return Response.json(value, { headers: { "Cache-Control": "public, max-age=0", "CDN-Cache-Control": `public, s-maxage=${ttl}` } });
 }
@@ -49,7 +53,6 @@ async function fetchProduct(code: string, key: string, config: Parameters<typeof
     return value;
   } catch {
     // Never log URLs, keys or user lookup details.
-    console.error("USDA product service unavailable");
     return unavailable;
   }
 }

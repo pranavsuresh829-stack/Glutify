@@ -1,5 +1,7 @@
 import { mergeRecalls, parseRecallFeed, RECALL_FEEDS, type RecallTopic } from "../../../lib/recalls";
 
+import { reportOperationalEvent } from "../../../lib/monitoring";
+
 export const dynamic = "force-dynamic";
 export const maxDuration = 15;
 
@@ -13,7 +15,7 @@ export async function GET() {
   }));
   const unavailable = topics.filter((_, index) => feeds[index].status === "rejected");
   const notices = mergeRecalls(feeds.flatMap(feed => feed.status === "fulfilled" ? feed.value : []));
-  if (unavailable.length) console.error("Official recall feed partially or fully unavailable");
+  if (unavailable.length) reportOperationalEvent(unavailable.length === topics.length ? "recalls_unavailable" : "recalls_partial");
   return Response.json({ notices, unavailable, checkedAt: new Date().toISOString() }, {
     status: unavailable.length === topics.length ? 503 : 200,
     headers: { "Cache-Control": unavailable.length ? "no-store" : "public, s-maxage=900, stale-while-revalidate=300" },
