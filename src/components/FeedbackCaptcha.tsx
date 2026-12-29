@@ -43,16 +43,20 @@ function loadCaptcha(): Promise<CaptchaApi> {
 
 export default function FeedbackCaptcha({ onToken, resetCount }: { onToken: (token: string) => void; resetCount: number }) {
   const target = useRef<HTMLDivElement>(null);
+  const challenge = useRef<HTMLDivElement>(null);
   const widget = useRef<{ api: CaptchaApi; id: string } | undefined>(undefined);
   const [attempt, setAttempt] = useState(0);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
   useEffect(() => {
     let active = true;
     loadCaptcha().then(api => {
-      if (!active || !target.current) return;
+      if (!active || !target.current || !challenge.current) return;
       const id = api.render(target.current, {
         sitekey: SITE_KEY,
         size: "compact",
+        // The native modal is in the browser top layer. Keep the challenge inside
+        // it rather than allowing hCaptcha to append a popup behind the dialog.
+        "challenge-container": challenge.current,
         callback: (token: string) => { if (active) onToken(token); },
         "expired-callback": () => { if (active) onToken(""); },
         "error-callback": () => { if (active) { onToken(""); setStatus("failed"); } },
@@ -76,6 +80,7 @@ export default function FeedbackCaptcha({ onToken, resetCount }: { onToken: (tok
   return <div className="space-y-2">
     {status === "loading" && <p role="status" className="text-xs">Loading spam protection…</p>}
     <div ref={target} aria-label="Feedback spam protection" />
+    <div ref={challenge} className="-mx-4 sm:-mx-5 overflow-x-auto" />
     {status === "failed" && <div role="alert" className="text-xs text-glutify-ink-dim">
       Verification is unavailable. Your message is still here.
       <button type="button" className="block min-h-11 font-bold underline" onClick={() => { onToken(""); setStatus("loading"); setAttempt(v => v + 1); }}>Retry verification</button>
