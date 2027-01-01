@@ -19,8 +19,21 @@ test("rejects both oversized declared and actual bodies",async()=>{
 test("feedback refuses missing captcha in mandatory mode and refuses redirects",async()=>{
   const {feedbackPayload,submitFeedback}=require("../src/lib/feedback.ts");
   const draft={category:"idea",message:"test feedback",email:""};
-  assert.equal(feedbackPayload(draft,true).ok,false);
-  const result=feedbackPayload({...draft,captchaToken:"mock-verification-token"},true);
+  assert.equal(feedbackPayload(draft).ok,false);
+  const result=feedbackPayload({...draft,captchaToken:"mock-verification-token"});
   assert.equal(result.ok,true);
   assert.equal(await submitFeedback(result.payload,async(_url,opts)=>{assert.equal(opts.redirect,"error");assert.equal(JSON.parse(opts.body)["h-captcha-response"],"mock-verification-token");return Response.json({success:true})}),true);
+});
+
+test("feedback fails closed without token or with oversized response",async()=>{
+  const {feedbackPayload,submitFeedback}=require("../src/lib/feedback.ts");
+  const draft={category:"idea",message:"test feedback",email:"",captchaToken:"mock-token"};
+  const result=feedbackPayload(draft);
+  let called=false;
+  const request=async()=>{called=true;return Response.json({success:true})};
+  const withoutToken={...result.payload};
+  delete withoutToken["h-captcha-response"];
+  assert.equal(await submitFeedback(withoutToken,request),false);
+  assert.equal(called,false);
+  assert.equal(await submitFeedback(result.payload,async()=>new Response("x".repeat(65537))),false);
 });

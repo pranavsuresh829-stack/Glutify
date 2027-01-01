@@ -26,6 +26,17 @@ const cases = [
   ['ingredients: unknown', 'unknown'],
   ['', 'unknown'],
   ['random text', 'unknown'],
+  ['Ingredients: rice, whe\u00adat, salt', 'bad'],
+  ['Ingredients: sugar, bar\u200bley, salt', 'bad'],
+  ['Ingrédients : blés, sucre', 'bad'],
+  ['Ingredients: oatmeal, sugar', 'warn'],
+  ['Ingredients: malted flour, salt', 'warn'],
+  ['Ingrédients : farine maltée, sel', 'warn'],
+  ['Ingredients: maida, salt', 'warn'],
+  ['Ingredients: rice, salt. May contain oats.', 'warn'],
+  ['Ingredients: rice, salt...', 'unknown'],
+  ['Ingredients: not available, contact manufacturer', 'unknown'],
+  ['Ingredients: wheat, salt. See package.', 'bad'],
 ];
 for (const [raw, expected] of cases) test(raw || 'empty', () => {
   assert.equal(checkIngredientsText(raw).verdict, expected);
@@ -79,6 +90,19 @@ test('lookup failure cannot produce a result', async () => {
   const original=global.fetch;
   try {
     global.fetch=async ()=>new Response('',{status:503});
+    assert.equal((await lookupBarcode(code)).result,null);
+  } finally {global.fetch=original;}
+});
+
+test("database no-match result warns about record limitations", () => {
+  const result = interpretProduct({ingredients_text_en:"rice, sugar"},code);
+  assert.match(result.sourceNote,/outdated, incomplete or from another market/);
+  assert.match(result.subtitle,/does not confirm/);
+});
+test("oversized OFF response falls back without a false result", async () => {
+  const original=global.fetch;
+  try {
+    global.fetch=async url=>String(url).includes("openfoodfacts")?new Response("x".repeat(512*1024+1)):Response.json({status:"not-found"});
     assert.equal((await lookupBarcode(code)).result,null);
   } finally {global.fetch=original;}
 });

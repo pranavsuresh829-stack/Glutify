@@ -4,7 +4,7 @@ const assert = require("node:assert/strict");
 const { PUBLIC_URL, PUBLIC_PAGES, publicPage, deploymentMetadata } = require("../src/lib/site.ts");
 const { feedbackPayload, submitFeedback, FEEDBACK_ENDPOINT, FEEDBACK_LIMIT } = require("../src/lib/feedback.ts");
 const { scrubAnalyticsEvent } = require("../src/lib/analytics.ts");
-const draft = {category:"idea", message:"Improve the app", email:""};
+const draft = {category:"idea", message:"Improve the app", email:"",captchaToken:"mock-token"};
 
 test("production alone indexes; preview images use only valid Vercel hosts", () => {
   assert.equal(deploymentMetadata("production","other.vercel.app").indexable,true);

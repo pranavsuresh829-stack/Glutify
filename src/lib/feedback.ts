@@ -1,4 +1,6 @@
-// Optional separate preview form; deliberately public routing identifier, not a credential.
+import { boundedResponseText } from "./boundedResponse";
+
+// Separate environment-specific form; deliberately public routing identifier, not a credential.
 const formId = process.env.NEXT_PUBLIC_FEEDBACK_FORM_ID?.trim();
 const activeFormId = formId ?? "";
 export const feedbackConfigured = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(activeFormId);
@@ -15,7 +17,11 @@ export const FEEDBACK_LIMIT = 1500;
 export const EMAIL_LIMIT = 254;
 export type FeedbackDraft = { category: FeedbackCategory; message: string; email: string; captchaToken?: string };
 
-export function feedbackPayload(draft: FeedbackDraft, requireCaptcha = false): { ok: true; payload: Record<string, string> } | { ok: false; message: string } {
+function validCaptcha(token: unknown): token is string {
+  return typeof token === "string" && token.length > 0 && token.length <= 8192 && !/\s/.test(token);
+}
+
+export function feedbackPayload(draft: FeedbackDraft): { ok: true; payload: Record<string, string> } | { ok: false; message: string } {
   if (!feedbackConfigured) return { ok: false, message: "Feedback is temporarily unavailable." };
   if (!Object.prototype.hasOwnProperty.call(FEEDBACK_CATEGORIES, draft.category)) return { ok: false, message: "Choose a feedback category." };
   const message = draft.message.trim();
@@ -25,7 +31,7 @@ export function feedbackPayload(draft: FeedbackDraft, requireCaptcha = false): {
     return { ok: false, message: "Enter a valid email, or leave it blank." };
   }
   const token = draft.captchaToken;
-  if (requireCaptcha && (!token || token.length > 8192 || /\s/.test(token))) return { ok: false, message: "Complete the spam verification before sending." };
+  if (!validCaptcha(token)) return { ok: false, message: "Complete the spam verification before sending." };
   const category = FEEDBACK_CATEGORIES[draft.category];
   const payload: Record<string, string> = {
     access_key: activeFormId,
@@ -36,11 +42,12 @@ export function feedbackPayload(draft: FeedbackDraft, requireCaptcha = false): {
     botcheck: "",
   };
   if (email) { payload.email = email; payload.replyto = email; }
-  if (requireCaptcha && token) payload["h-captcha-response"] = token;
+  payload["h-captcha-response"] = token;
   return { ok: true, payload };
 }
 
 export async function submitFeedback(payload: Record<string, string>, request: typeof fetch = fetch): Promise<boolean> {
+  if (!feedbackConfigured || payload.access_key !== activeFormId || !validCaptcha(payload["h-captcha-response"])) return false;
   try {
     const response = await request(FEEDBACK_ENDPOINT, {
       method: "POST",
@@ -50,7 +57,7 @@ export async function submitFeedback(payload: Record<string, string>, request: t
       redirect: "error",
     });
     if (!response.ok) return false;
-    const data: unknown = await response.json();
+    const data: unknown = JSON.parse(await boundedResponseText(response, 64 * 1024));
     return typeof data === "object" && data !== null && "success" in data && data.success === true;
   } catch { return false; }
 }

@@ -45,7 +45,7 @@ export default function AboutPage() {
       </section>
       <section className="mt-8 rounded-2xl border border-glutify-line bg-white p-5">
         <h2 className="font-display text-xl font-extrabold">What Glutify cannot tell you</h2>
-        <p className="mt-2 text-sm leading-relaxed text-glutify-ink-dim">Glutify is an informational keyword-checking tool, not a guarantee that food is gluten-free or safe for you. It cannot detect cross-contact, determine the gluten content of food, or verify restaurant preparation. Always read the full physical label and confirm uncertain information with the manufacturer or restaurant. For celiac disease or food allergies, follow a qualified medical professional&apos;s guidance.</p>
+        <p className="mt-2 text-sm leading-relaxed text-glutify-ink-dim">Glutify is an informational keyword-checking tool, not a guarantee that food is gluten-free or safe for you. It screens gluten-related terms only, not all food allergens; wheat allergy and celiac disease are different. It cannot detect cross-contact, determine the gluten content of food, or verify restaurant preparation. Always read the full physical label and confirm uncertain information with the manufacturer or restaurant. For celiac disease or food allergies, follow a qualified medical professional&apos;s guidance.</p>
       </section>
       <section className="mt-8">
         <h2 className="font-display text-xl font-extrabold">Frequently asked questions</h2>

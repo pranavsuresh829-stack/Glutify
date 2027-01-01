@@ -101,7 +101,7 @@ export default function ResultCard({
                 f.tag === "definite"
                   ? "bg-glutify-danger-bg text-[#9d2525]"
                   : "bg-glutify-warn-bg text-[#855500]";
-              const tagLabel = f.tag === "definite" ? "Contains" : f.tag === "check" ? "Check" : "Warning";
+              const tagLabel = f.tag === "definite" ? "Term found" : f.tag === "check" ? "Check" : "Warning";
               return (
                 <li
                   key={`${f.label}-${i}`}
@@ -125,7 +125,7 @@ export default function ResultCard({
           </details>
         )}
         <p className="mt-3 flex items-start gap-2 rounded-xl bg-glutify-panel-2 p-3 text-xs leading-relaxed text-glutify-ink">
-          <Info size={16} className="mt-0.5 shrink-0 text-glutify-ink-dim" aria-hidden="true" /> <span>Always check the actual package, including allergen and precautionary statements. Ingredients can change. Glutify cannot confirm cross-contact or certify a food is safe for celiac disease or allergies.</span>
+          <Info size={16} className="mt-0.5 shrink-0 text-glutify-ink-dim" aria-hidden="true" /> <span>Always check the actual package, including allergen and precautionary statements. Ingredients can change. Glutify screens gluten-related terms only, not other food allergens. It cannot confirm cross-contact or certify a food is safe for celiac disease or allergies.</span>
         </p>
         {onCheckLabel && result.barcode && (
           <button onClick={onCheckLabel} className="mt-3 w-full rounded-full bg-glutify-ink py-3 text-sm font-bold text-glutify-lime">

@@ -51,8 +51,8 @@ test("client and hourly limits share one atomic reservation and fail closed",asy
 test("captcha-enabled feedback rejects missing or malformed tokens and includes only verified field",()=>{
  const {feedbackPayload}=require("../src/lib/feedback.ts");
  const draft={category:"idea",message:"Test feedback",email:""};
- for(const token of [undefined,"","bad token","a".repeat(8193)]) assert.equal(feedbackPayload({...draft,captchaToken:token},true).ok,false);
- const valid=feedbackPayload({...draft,captchaToken:"mock-token"},true);
+ for(const token of [undefined,"","bad token","a".repeat(8193)]) assert.equal(feedbackPayload({...draft,captchaToken:token}).ok,false);
+ const valid=feedbackPayload({...draft,captchaToken:"mock-token"});
  assert.equal(valid.ok,true);assert.equal(valid.payload["h-captcha-response"],"mock-token");
- assert.equal(feedbackPayload({...draft,captchaToken:"mock-token"}).payload["h-captcha-response"],undefined);
+ assert.equal(feedbackPayload(draft).ok,false);
 });

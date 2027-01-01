@@ -16,10 +16,13 @@ export const DEFINITE = [
   "blé", "farine de blé", "amidon de blé", "son de blé", "germe de blé",
   "orge", "seigle", "épeautre", "blé dur", "semoule de blé", "boulgour",
   "engrain", "amidonnier", "protéine de blé", "protéines de blé",
+  "wheats", "blés", "orges", "seigles", "épeautres", "triticales",
+  "wheat gluten",
 ];
 
 export const CHECK = [
-  "oat", "oats", "oat flour", "oat bran", "avoine", "farine d'avoine", "son d'avoine",
+  "oat", "oats", "oatmeal", "oat flour", "oat bran", "avoine", "farine d'avoine", "son d'avoine",
+  "malted", "malté", "maltée", "maltés", "maltées", "atta", "maida", "suji", "sooji", "rava", "orzo",
   "brewer's yeast", "brewers yeast", "levure de bière",
   "modified food starch", "natural flavoring", "natural flavouring", "natural flavor",
   "natural flavour", "caramel color", "caramel colour", "dextrin", "maltodextrin",
@@ -38,7 +41,7 @@ export const TRACE_PHRASES = [
 ];
 
 function normalize(value: string): string {
-  return value.toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "")
+  return value.toLowerCase().normalize("NFKD").replace(/\p{M}/gu, "").replace(/[\u00ad\u200b-\u200d\u2060\ufeff]/g, "")
     .replace(/[‘’]/g, "'").replace(/[‐‑‒–—]/g, "-").replace(/\r\n?/g, "\n")
     .replace(/[^\S\n]+/g, " ");
 }
@@ -127,13 +130,15 @@ export function buildResult(
   ];
   if (found.definite.length) return {
     ...details, flags, verdict: "bad",
-    title: "Gluten source detected",
+    title: "Gluten-source term detected",
     subtitle: "One or more gluten-source terms appear in the supplied information.",
   };
   if (flags.length) return {
     ...details, flags, verdict: "warn",
     title: "Check closer",
-    subtitle: "Possible gluten sources or precautionary warnings were found. Verify the full package label.",
+    subtitle: found.trace.length
+      ? "Precautionary wording was found; cross-contact may be possible. Do not treat this as a safety clearance."
+      : "Possible gluten-source terms were found. Check the full label and ask the manufacturer if uncertain.",
   };
   if (incomplete || !details.rawText?.trim()) return {
     ...details, flags, verdict: "unknown",
@@ -143,7 +148,7 @@ export function buildResult(
   return {
     ...details, flags, verdict: "clear",
     title: "No matching terms",
-    subtitle: "No matching terms in the supplied text. This is not a gluten-free or celiac-safe confirmation.",
+    subtitle: "No matching English/French terms in the supplied text. This does not confirm the food is gluten-free or safe for allergies.",
   };
 }
 
@@ -154,6 +159,8 @@ export function looksLikeIngredientText(text: string): boolean {
   const normalized = normalize(text).trim();
   if (!normalized || !/[,;\n]|\bingredients?\b\s*:/.test(normalized)) return false;
   // A precautionary statement or a Contains line alone is not an ingredient list.
+  // Explicitly incomplete, truncated, or referral-only label text cannot support a no-match result.
+  if (/\b(?:not available|unavailable|not provided|not listed|not specified|contact (?:the )?manufacturer|see (?:the )?(?:package|packaging|label)|non disponible|voir (?:l[' ]?)?emballage|liste incomplete)\b|(?:\.{3,}|…)/i.test(normalized)) return false;
   const beforeStatements = normalized.split(/\b(?:may contain|peut contenir|peuvent contenir|contains?|contient|nutrition facts|valeur nutritive)\b/i)[0];
   const ingredientText = stripFreeClaims(beforeStatements)
     .replace(/\b(?:ingredients?|example ingredients)\b\s*:?/g, "")

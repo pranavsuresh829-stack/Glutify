@@ -1,5 +1,6 @@
 import type { CheckResult } from "./types";
 import { trustedOffImage } from "./productImage";
+import { boundedResponseText } from "./boundedResponse";
 import { analyzeIngredients, buildResult, looksLikeIngredientText, MAX_INGREDIENT_CHARS } from "./glutenCheck";
 import { BARCODE_PATTERN, hasValidChecksum, canonicalGtin } from "./barcodeScan";
 
@@ -57,7 +58,7 @@ export function interpretProduct(product: OffProduct, code: string): CheckResult
     recordUpdatedAt: typeof updated === "number" && Number.isFinite(updated) && updated > 0 && updated <= 253402300799 ? updated : undefined,
     productImage: trustedOffImage(product.image_front_small_url, code) ?? trustedOffImage(product.image_front_url, code),
     incomplete: !completeEnough,
-    ...(incomplete ? { sourceNote: "The database record contains incomplete, invalid or oversized fields. Check the full physical label." } : {}),
+    sourceNote: incomplete ? "The database record contains incomplete, invalid or oversized fields. Check the full physical label." : "Community database records can be outdated, incomplete or from another market. Compare the current physical package, including allergen statements.",
   });
 }
 
@@ -84,7 +85,7 @@ async function lookupOpenFoodFacts(code: string, signal?: AbortSignal): Promise<
       result: null,
       statusMessage: "Database lookup failed. Try again or use the Photo or Text tab.",
     };
-    const data: unknown = await res.json();
+    const data: unknown = JSON.parse(await boundedResponseText(res, 512 * 1024));
     if (record(data) && data.status === 0) return {
       result: null, statusMessage: "Product not found. Use the Photo or Text tab to check the physical ingredient label.",
     };
@@ -129,7 +130,7 @@ export async function lookupBarcode(
       result: primary.result,
       statusMessage: "Additional database unavailable. Check the physical label with Photo or Text.",
     };
-    const data = await response.json() as { status?: string; result?: CheckResult };
+    const data = JSON.parse(await boundedResponseText(response, 128 * 1024)) as { status?: string; result?: CheckResult };
     if (data?.status === "found" && data.result?.source === "USDA FoodData Central" && data.result.barcode === code &&
         ["bad", "warn", "unknown"].includes(data.result.verdict) &&
         typeof data.result.title === "string" && typeof data.result.subtitle === "string" &&

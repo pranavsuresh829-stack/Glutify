@@ -14,3 +14,8 @@
 5. Launch only after owner approval; verify scheduled uptime checks and email notifications, provider CAPTCHA enforcement, performance data, and rollback plan.
 
 References: https://docs.web3forms.com/getting-started/customizations/spam-protection/hcaptcha ; https://docs.web3forms.com/getting-started/troubleshooting ; https://vercel.com/docs/vercel-firewall .
+
+## January 1, 2027 technical allergen and feedback review
+- Cross-checked screening terms and limitations against Health Canada and CFIA guidance: https://www.canada.ca/en/health-canada/services/food-nutrition/reports-publications/food-safety/gluten-pamphlet.html and https://inspection.canada.ca/en/food-labels/labelling/industry/allergens-and-gluten . Oats and uncertain terms remain caution indicators; wheat allergy and celiac disease are distinct, and other priority allergens are outside scope. No result establishes safety or gluten concentration.
+- Added regression coverage for invisible characters, oatmeal/malted flour, French plural terms, ambiguous flour names, explicit incomplete labels, and oversized upstream replies. All feedback helper entry points now require a CAPTCHA token; the provider must still independently verify it. The original production form should not be switched until the new UI is live or a separate protected production form is available.
+- This is a technical review against public sources, not clinical approval. A qualified reviewer and provider-side verification remain release gates; no production deployment is authorized by this document.

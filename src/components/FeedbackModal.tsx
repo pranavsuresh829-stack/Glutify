@@ -29,7 +29,7 @@ export default function FeedbackModal({ onClose, initialCategory = "other" }: { 
     event.preventDefault();
     if (inFlight.current || sent) return;
     if (honeypot) { setError("Unable to send feedback. Please try again."); return; }
-    const result = feedbackPayload({ category, message, email, captchaToken }, true);
+    const result = feedbackPayload({ category, message, email, captchaToken });
     if (!result.ok) { setError(result.message); return; }
     inFlight.current = true;
     setSending(true);
