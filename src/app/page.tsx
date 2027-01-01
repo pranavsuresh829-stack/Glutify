@@ -122,9 +122,9 @@ export default function GlutifyPage() {
 
       <main className="glutify-main mx-auto max-w-[760px] sm:px-6">
         <header className="glutify-header flex items-center justify-between gap-2 px-4 pb-3 pt-4 sm:pt-6">
-          <button aria-label="Glutify home" onClick={() => { selectTab("barcode"); window.scrollTo({ top: 0, behavior: "instant" }); }} className="font-display text-[29px] font-extrabold leading-none tracking-[-0.07em]">
+          <div className="flex min-w-0 items-center gap-2"><button aria-label="Glutify home" onClick={() => { selectTab("barcode"); window.scrollTo({ top: 0, behavior: "instant" }); }} className="font-display text-[29px] font-extrabold leading-none tracking-[-0.07em]">
             glut<span className="text-[#687e00]">ify</span><span className="text-glutify-ink">.</span>
-          </button>
+          </button><span className="rounded-full border border-glutify-line px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-glutify-ink-dim">Beta</span></div>
           <div className="flex items-center gap-1.5">
             <button aria-label="How it works" onClick={() => setShowHelp(true)} className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-glutify-ink-dim hover:bg-glutify-panel-2 hover:text-glutify-ink">
               <HelpCircle size={21} strokeWidth={1.8} aria-hidden="true" />
@@ -164,6 +164,7 @@ export default function GlutifyPage() {
           <h1 className="sr-only">{DESTINATIONS.find(t => t.id === activeTab)?.label}</h1>
         )}
 
+        {isScan && <p className="mx-4 mb-4 flex items-start gap-2 rounded-xl border border-glutify-line bg-glutify-panel px-3 py-2.5 text-xs leading-relaxed text-glutify-ink"><ShieldCheck size={16} aria-hidden="true" className="mt-0.5 shrink-0" /><span><strong>Beta · Ingredient screening only.</strong> Do not use these results to decide whether a food is safe to eat. Check the full physical label every time.</span></p>}
         <section ref={scannerRef} aria-label="Selected tool" className="mx-4 mb-4 scroll-mt-4 rounded-[22px] border border-glutify-line bg-glutify-panel p-4 sm:p-6">
           {isScan && (
             <nav aria-label="Check method" className="mb-4 grid grid-cols-3 gap-1 rounded-2xl bg-glutify-panel-2 p-1.5">
@@ -206,7 +207,6 @@ export default function GlutifyPage() {
             </button>
           </div>
         )}
-        {isScan && <p className="mx-4 mb-4 flex items-start gap-2 text-xs leading-relaxed text-glutify-ink-dim"><ShieldCheck size={16} className="mt-0.5 shrink-0" aria-hidden="true" /><span>Checks flag possible gluten sources. Always verify the full package label; Glutify cannot determine food safety or cross-contact.</span></p>}
         <details className="mx-4 mb-5 rounded-2xl border border-glutify-line bg-white p-3.5 text-sm">
           <summary className="cursor-pointer font-bold"><Smartphone size={17} className="mr-2 inline" aria-hidden="true" /> Add Glutify to your phone</summary>
           <p className="mt-2 text-xs leading-relaxed text-glutify-ink-dim">On iPhone, open Glutify in Safari, tap Share, then Add to Home Screen. On Android, open your browser menu and choose Add to Home screen or Install app if available. Internet access is required for barcode and recall lookups.</p>

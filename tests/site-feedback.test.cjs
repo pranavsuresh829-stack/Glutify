@@ -2,7 +2,7 @@ require("./register-ts.cjs");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { PUBLIC_URL, PUBLIC_PAGES, publicPage, deploymentMetadata } = require("../src/lib/site.ts");
-const { feedbackPayload, submitFeedback, FEEDBACK_ENDPOINT, FEEDBACK_LIMIT } = require("../src/lib/feedback.ts");
+const { feedbackPayload, submitFeedback, FEEDBACK_ENDPOINT, FEEDBACK_LIMIT, feedbackUiEnabled } = require("../src/lib/feedback.ts");
 const { scrubAnalyticsEvent } = require("../src/lib/analytics.ts");
 const draft = {category:"idea", message:"Improve the app", email:"",captchaToken:"mock-token"};
 
@@ -61,4 +61,18 @@ test("feedback confirms success only when provider returns 2xx and boolean true"
     new Response("error",{status:200}),
   ]) assert.equal(await submitFeedback(payload,async()=>response),false);
   assert.equal(await submitFeedback(payload,async()=>{throw new Error("offline")}),false);
+});
+
+
+test("feedback UI stays disabled until an explicit environment opt-in", () => {
+  const fixture = "00000000-0000-4000-8000-000000000000";
+  for (const invalid of [undefined, "", "false", "TRUE"]) assert.equal(feedbackUiEnabled(fixture,invalid),false);
+  assert.equal(feedbackUiEnabled("invalid","true"),false);
+  assert.equal(feedbackUiEnabled(fixture,"true"),true);
+});
+test("beta share and title describe informational screening", () => {
+  const {SITE_TITLE, SITE_DESCRIPTION, SHARE_TEXT} = require("../src/lib/site.ts");
+  assert.match(SITE_TITLE,/Beta/);
+  assert.match(SITE_DESCRIPTION,/informational beta/);
+  assert.match(SHARE_TEXT,/Always verify the physical label/);
 });

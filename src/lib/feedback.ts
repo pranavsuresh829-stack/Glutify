@@ -3,7 +3,12 @@ import { boundedResponseText } from "./boundedResponse";
 // Separate environment-specific form; deliberately public routing identifier, not a credential.
 const formId = process.env.NEXT_PUBLIC_FEEDBACK_FORM_ID?.trim();
 const activeFormId = formId ?? "";
-export const feedbackConfigured = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(activeFormId);
+// Explicit build-time opt-in after the provider CAPTCHA setting has been checked.
+// This is a UI release gate, not a substitute for server-side CAPTCHA enforcement.
+export function feedbackUiEnabled(id: string, enabled: string | undefined): boolean {
+  return enabled === "true" && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id);
+}
+export const feedbackConfigured = feedbackUiEnabled(activeFormId, process.env.NEXT_PUBLIC_FEEDBACK_UI_ENABLED);
 export const FEEDBACK_ENDPOINT = "https://api.web3forms.com/submit";
 export const FEEDBACK_CATEGORIES = {
   ingredient: "Incorrect ingredient flag",

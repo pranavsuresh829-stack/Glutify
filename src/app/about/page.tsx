@@ -27,7 +27,7 @@ export default function AboutPage() {
       </header>
       <section className="mt-6 rounded-[26px] bg-glutify-lime-soft p-5 sm:p-8">
         <h1 className="font-display text-3xl font-extrabold leading-tight tracking-tight sm:text-[42px]">Gluten label checks, made simpler.</h1>
-        <p className="mt-3 max-w-[510px] text-sm leading-relaxed text-[#394012] sm:text-base">Glutify helps you review ingredient labels and spot terms worth checking more closely. It is free to use, with no account required.</p>
+        <p className="mt-3 max-w-[510px] text-sm leading-relaxed text-[#394012] sm:text-base">Glutify Beta helps you review ingredient labels and spot terms worth checking more closely. It is free to test, with no account required. It is not clinically validated.</p>
         <Link href="/" className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-glutify-ink px-5 py-3 text-sm font-bold text-glutify-lime">Open Glutify <ArrowRight size={17} aria-hidden="true" /></Link>
       </section>
       <section className="mt-8">
@@ -45,7 +45,7 @@ export default function AboutPage() {
       </section>
       <section className="mt-8 rounded-2xl border border-glutify-line bg-white p-5">
         <h2 className="font-display text-xl font-extrabold">What Glutify cannot tell you</h2>
-        <p className="mt-2 text-sm leading-relaxed text-glutify-ink-dim">Glutify is an informational keyword-checking tool, not a guarantee that food is gluten-free or safe for you. It screens gluten-related terms only, not all food allergens; wheat allergy and celiac disease are different. It cannot detect cross-contact, determine the gluten content of food, or verify restaurant preparation. Always read the full physical label and confirm uncertain information with the manufacturer or restaurant. For celiac disease or food allergies, follow a qualified medical professional&apos;s guidance.</p>
+        <p className="mt-2 text-sm leading-relaxed text-glutify-ink-dim">Glutify is an informational keyword-checking tool, not a guarantee that food is gluten-free or safe for you. It screens gluten-related terms only, not all food allergens; wheat allergy and celiac disease are different. It cannot detect cross-contact, determine the gluten content of food, or verify restaurant preparation. Do not use a result to decide whether a food is safe to eat. Always read the full physical label and confirm uncertain information with the manufacturer or restaurant. For celiac disease or food allergies, follow a qualified medical professional&apos;s guidance.</p>
       </section>
       <section className="mt-8">
         <h2 className="font-display text-xl font-extrabold">Frequently asked questions</h2>

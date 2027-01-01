@@ -1,7 +1,7 @@
 import { CheckResult, ScanHistoryEntry } from "./types";
 
 export const HISTORY_KEY = "glutify_history";
-const CONSENT_KEY = "glutify_consent_v2";
+const CONSENT_KEY = "glutify_consent_v3";
 export const HISTORY_LIMIT = 200;
 type HistoryStorage = Pick<Storage, "getItem" | "setItem">;
 type HistoryResult = { ok: true; history: ScanHistoryEntry[] } | { ok: false; message: string };
