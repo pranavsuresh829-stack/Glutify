@@ -7,7 +7,8 @@ type MascotState = "idle" | Verdict;
 
 const STATES: Record<MascotState, { fill: string; mouth: string; cheek: number }> = {
   idle: { fill: "#ffffff", mouth: "M78 116 Q90 126 102 116", cheek: 0.5 },
-  safe: { fill: "#d9f24b", mouth: "M76 114 Q90 130 104 114", cheek: 0.6 },
+  clear: { fill: "#e9e8e0", mouth: "M78 120 Q90 120 102 120", cheek: 0.3 },
+  unknown: { fill: "#e9e8e0", mouth: "M78 120 Q90 120 102 120", cheek: 0.3 },
   warn: { fill: "#fac775", mouth: "M78 120 Q90 120 102 120", cheek: 0.3 },
   bad: { fill: "#f5c4b3", mouth: "M78 124 Q90 112 102 124", cheek: 0.15 },
 };
@@ -40,11 +41,14 @@ export function HeroMascot({ className }: { className?: string }) {
   const [blinking, setBlinking] = useState(false);
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let blinkTimer: ReturnType<typeof setTimeout> | undefined;
     const iv = setInterval(() => {
+      if (document.hidden) return;
       setBlinking(true);
-      setTimeout(() => setBlinking(false), 130);
+      blinkTimer = setTimeout(() => setBlinking(false), 130);
     }, 3400);
-    return () => clearInterval(iv);
+    return () => { clearInterval(iv); clearTimeout(blinkTimer); };
   }, []);
 
   const s = STATES.idle;
@@ -91,20 +95,9 @@ export function HeroMascot({ className }: { className?: string }) {
 /** The result mascot: reacts to the verdict and pops in on every new scan. */
 export function ResultMascot({ state }: { state: Verdict }) {
   const s = STATES[state];
-  const [popKey, setPopKey] = useState(0);
-  const prevState = useRef(state);
-
-  useEffect(() => {
-    if (prevState.current !== state) {
-      prevState.current = state;
-    }
-    setPopKey((k) => k + 1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state]);
-
   return (
     <svg
-      key={popKey}
+      key={state}
       width={60}
       height={60}
       viewBox="0 0 180 180"

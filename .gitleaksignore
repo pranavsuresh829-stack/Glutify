@@ -1,0 +1,12 @@
+# Public CAPTCHA site identifier; provider secret must remain server-side.
+f42faccbd2ffa34244c30ffbe61037906d4c9678:src/components/FeedbackCaptcha.tsx:generic-api-key:6
+# Public Web3Forms form routing identifier; provider spam protection still required.
+435e19e2b8fd7d1d5dc6432171c882c4cebde75a:src/lib/feedback.ts:generic-api-key:2
+# Local storage consent preference key; not a credential.
+1c69508310195366f67022c01a50db06d847472b:src/lib/storage.ts:generic-api-key:5
+# Historical Cloudflare browser analytics beacon site identifier.
+5f01965059cfe085bfd017a9320c21c70b262a27:src/app/layout.tsx:generic-api-key:64
+# Historical public Web3Forms form routing identifier.
+991d6510625a5e8f96b75cbfbf19adce5c2a4b14:src/components/FeedbackModal.tsx:generic-api-key:5
+# Local storage beta acknowledgement preference name, not a credential.
+1d8ff27fce5eccf7c175bd25db581cbd122e2420:src/lib/storage.ts:generic-api-key:4

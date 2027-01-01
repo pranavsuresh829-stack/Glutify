@@ -1,4 +1,4 @@
-export type Verdict = "safe" | "warn" | "bad";
+export type Verdict = "clear" | "warn" | "bad" | "unknown";
 
 export interface Flag {
   label: string;
@@ -18,6 +18,14 @@ export interface CheckResult {
   flags: Flag[];
   productName?: string;
   rawText?: string;
+  source?: "Open Food Facts" | "USDA FoodData Central" | "Your ingredient text" | "Reviewed photo text";
+  barcode?: string;
+  recordUpdatedAt?: number;
+  brand?: string;
+  productImage?: string;
+  sourceRecordId?: number;
+  recordMarket?: string;
+  sourceNote?: string;
 }
 
 export interface ScanHistoryEntry {
@@ -26,12 +34,17 @@ export interface ScanHistoryEntry {
   verdict: Verdict;
   when: number;
   saved: boolean;
+  version?: number;
 }
 
-export interface SafeSpot {
+export type SpotStatus = "unspecified" | "planned" | "visited";
+
+export interface FoodSpot {
   id: string;
   name: string;
   city: string;
   note: string;
   addedAt: number;
+  updatedAt: number;
+  status: SpotStatus;
 }

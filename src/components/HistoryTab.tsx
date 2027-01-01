@@ -1,34 +1,31 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { clearHistory, getHistory, setHistorySaved, timeAgo, VERDICT_LABEL } from "../lib/storage";
+import { useState } from "react";
+import { clearHistory, loadHistory, setHistorySaved, timeAgo, VERDICT_LABEL } from "../lib/storage";
 import { ScanHistoryEntry } from "../lib/types";
 import { MiniMascot } from "./Mascot";
 
 const DOT_COLOR: Record<ScanHistoryEntry["verdict"], string> = {
-  safe: "bg-glutify-safe",
+  clear: "bg-glutify-ink-dim",
+  unknown: "bg-glutify-ink-dim",
   warn: "bg-glutify-warn",
   bad: "bg-glutify-danger",
 };
 
 export default function HistoryTab() {
-  const [history, setHistory] = useState<ScanHistoryEntry[]>([]);
+  const [initial] = useState(loadHistory);
+  const [history, setHistory] = useState<ScanHistoryEntry[]>(initial.ok ? initial.history : []);
+  const [error, setError] = useState(initial.ok ? "" : initial.message);
   const [filter, setFilter] = useState<"all" | "saved">("all");
-  const [loaded, setLoaded] = useState(false);
-
-  useEffect(() => {
-    setHistory(getHistory());
-    setLoaded(true);
-  }, []);
-
   function toggleSaved(id: string, currentlySaved: boolean) {
-    setHistory(setHistorySaved(id, !currentlySaved));
+    const updated = setHistorySaved(id, !currentlySaved);
+    if (updated.ok) { setHistory(updated.history); setError(""); } else setError(updated.message);
   }
 
   function handleClear() {
     if (confirm("Clear your entire scan history? Saved items will be removed too.")) {
-      clearHistory();
-      setHistory([]);
+      const updated = clearHistory();
+      if (updated.ok) { setHistory([]); setError(""); } else setError(updated.message);
     }
   }
 
@@ -40,7 +37,7 @@ export default function HistoryTab() {
         <h2 className="text-xs font-bold uppercase tracking-wide text-glutify-ink-dim">Your Scans</h2>
         <button
           onClick={handleClear}
-          className="rounded-full border-[1.5px] border-glutify-line px-3 py-1.5 text-[11.5px] font-bold text-glutify-ink-dim hover:border-glutify-danger hover:text-glutify-danger"
+          className="min-h-11 rounded-full border-[1.5px] border-glutify-line px-3 py-1.5 text-[11.5px] font-bold text-glutify-ink-dim hover:border-glutify-danger hover:text-glutify-danger"
         >
           Clear all
         </button>
@@ -48,16 +45,18 @@ export default function HistoryTab() {
 
       <div className="mb-3.5 flex gap-2">
         <button
+          aria-pressed={filter === "all"}
           onClick={() => setFilter("all")}
-          className={`flex-1 rounded-full border-[1.5px] py-2 text-[12.5px] font-bold transition ${
+          className={`min-h-11 flex-1 rounded-full border-[1.5px] py-2 text-[12.5px] font-bold transition ${
             filter === "all" ? "border-glutify-ink bg-glutify-ink text-glutify-lime" : "border-glutify-line text-glutify-ink-dim"
           }`}
         >
           All scans
         </button>
         <button
+          aria-pressed={filter === "saved"}
           onClick={() => setFilter("saved")}
-          className={`flex-1 rounded-full border-[1.5px] py-2 text-[12.5px] font-bold transition ${
+          className={`min-h-11 flex-1 rounded-full border-[1.5px] py-2 text-[12.5px] font-bold transition ${
             filter === "saved" ? "border-glutify-ink bg-glutify-ink text-glutify-lime" : "border-glutify-line text-glutify-ink-dim"
           }`}
         >
@@ -65,8 +64,10 @@ export default function HistoryTab() {
         </button>
       </div>
 
+      <p className="mb-3 text-xs text-glutify-ink-dim">Past checks are not current product verification. Check the physical label every time.</p>
+      {error && <p role="alert" className="mb-3 rounded-xl bg-glutify-warn-bg p-3 text-xs font-semibold text-[#855500]">{error}</p>}
       <div className="flex flex-col gap-2.5">
-        {loaded && visible.length === 0 && (
+        {visible.length === 0 && !error && (
           <div className="py-6 text-center text-[13px] leading-relaxed text-glutify-ink-dim">
             <div className="flex justify-center">
               <MiniMascot size={64} mood="idle" />
@@ -101,8 +102,10 @@ export default function HistoryTab() {
               </div>
             </div>
             <button
+              aria-label={h.saved ? "Remove saved item" : "Save item"}
+              aria-pressed={h.saved}
               onClick={() => toggleSaved(h.id, h.saved)}
-              className={`flex-shrink-0 p-0.5 text-xl leading-none ${h.saved ? "text-glutify-lime-deep" : "text-glutify-ink-dim"}`}
+              className={`flex min-h-11 min-w-11 flex-shrink-0 items-center justify-center rounded-xl text-xl leading-none ${h.saved ? "text-glutify-lime-deep" : "text-glutify-ink-dim"}`}
             >
               {h.saved ? "★" : "☆"}
             </button>
