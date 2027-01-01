@@ -20,6 +20,12 @@ export function hasValidChecksum(code: string): boolean {
   return (10 - (sum % 10)) % 10 === checkDigit;
 }
 
+/** Matches equivalent zero-padded GTIN forms; never accepts an invalid check digit. */
+export function canonicalGtin(value: unknown): string | null {
+  if (typeof value !== "string" || !BARCODE_PATTERN.test(value) || !hasValidChecksum(value)) return null;
+  return value.padStart(14, "0");
+}
+
 async function makeFileScanner(elementId: string) {
   const { Html5Qrcode, Html5QrcodeSupportedFormats } = await import("html5-qrcode");
   const formats = [

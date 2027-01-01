@@ -1,0 +1,53 @@
+name: Security and regression checks
+on:
+  push:
+    branches: [main, glutify-v1-3-data-discovery]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout with history (no persisted credentials)
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Secret scan (redacted)
+        shell: bash
+        run: |
+          report_dir="$(mktemp -d)"
+          trap 'rm -rf "$report_dir"' EXIT
+          chmod 777 "$report_dir"
+          scan_status=0
+          docker run --rm --network none \
+            -v "${GITHUB_WORKSPACE}:/repo:ro" -v "$report_dir:/report" \
+            ghcr.io/gitleaks/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git --redact=100 --no-banner --log-opts=--all --gitleaks-ignore-path=/repo/.gitleaksignore --report-format=json --report-path=/report/findings.json /repo || scan_status=$?
+          if test -f "$report_dir/findings.json"; then
+            # Never publish the report or print Match, Secret, commit message or author.
+            jq -c '.[] | {rule: .RuleID, file: .File, line: .StartLine, commit: .Commit}' "$report_dir/findings.json"
+          elif test "$scan_status" -eq 0; then
+            echo "Missing scanner report" >&2
+            exit 1
+          fi
+          exit "$scan_status"
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=high
+      - run: npm run lint
+      - run: npm test
+      - run: npx --no-install tsc --noEmit

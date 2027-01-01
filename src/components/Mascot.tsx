@@ -41,11 +41,14 @@ export function HeroMascot({ className }: { className?: string }) {
   const [blinking, setBlinking] = useState(false);
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let blinkTimer: ReturnType<typeof setTimeout> | undefined;
     const iv = setInterval(() => {
+      if (document.hidden) return;
       setBlinking(true);
-      setTimeout(() => setBlinking(false), 130);
+      blinkTimer = setTimeout(() => setBlinking(false), 130);
     }, 3400);
-    return () => clearInterval(iv);
+    return () => { clearInterval(iv); clearTimeout(blinkTimer); };
   }, []);
 
   const s = STATES.idle;
